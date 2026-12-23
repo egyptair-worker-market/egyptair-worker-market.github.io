@@ -14,7 +14,7 @@ main{max-width:1200px;margin:25px auto;padding:0 15px}.card,.product,.order,.sta
 .auth{max-width:560px;margin:45px auto}.tabs{display:flex;gap:8px;margin-bottom:15px}.tabs button{flex:1}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
 input,select,button{font:inherit;border-radius:11px;padding:11px;border:1px solid #c9dce7}input,select{width:100%;margin:5px 0 12px;background:#fff}
 button{cursor:pointer;border:0}.primary{background:#0077b6;color:#fff}.secondary{background:#00a6d6;color:#fff}.light{background:#eef7fb;color:#075985}.danger{background:#d62828;color:#fff}.warning{background:#f4a261;color:#fff}
-.hidden{display:none!important}.msg{padding:12px;border-radius:12px;background:#e8f8ef;margin:10px 0}.err{background:#ffe8e8;color:#a00}.muted{color:#6b7f8c}.price{font-size:20px;font-weight:bold;color:#0077b6}.icon{font-size:42px}.product-photo{width:100%;height:150px;object-fit:contain;background:#f5fbff;border-radius:12px;margin-bottom:10px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #edf2f5;padding:10px 0}.actions{display:flex;gap:8px;flex-wrap:wrap}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.stat b{display:block;font-size:26px;color:#0077b6}.status{display:inline-block;padding:6px 10px;border-radius:20px;background:#eaf5ff}.topnav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.small{font-size:12px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;background:#fff}th,td{padding:10px;border-bottom:1px solid #e5edf2;text-align:right;white-space:nowrap}th{background:#eef8fc}.modal{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:15px;z-index:20}.modal>div{max-width:700px;width:100%;max-height:90vh;overflow:auto;background:#fff;border-radius:20px;padding:20px}.tag{display:inline-block;background:#eef7fb;padding:5px 9px;border-radius:10px;margin:3px}
+.hidden{display:none!important}.msg{padding:12px;border-radius:12px;background:#e8f8ef;margin:10px 0}.err{background:#ffe8e8;color:#a00}.muted{color:#6b7f8c}.price{font-size:20px;font-weight:bold;color:#0077b6}.icon{font-size:42px}.product-photo{width:100%;height:150px;object-fit:contain;background:#f5fbff;border-radius:12px;margin-bottom:10px}.product-visual{width:100%;height:150px;display:flex;align-items:center;justify-content:center;border-radius:14px;margin-bottom:10px;background:linear-gradient(145deg,#e9f8ff,#d5efff);font-size:76px;border:1px solid #d6edf8}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #edf2f5;padding:10px 0}.actions{display:flex;gap:8px;flex-wrap:wrap}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.stat b{display:block;font-size:26px;color:#0077b6}.status{display:inline-block;padding:6px 10px;border-radius:20px;background:#eaf5ff}.topnav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.small{font-size:12px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;background:#fff}th,td{padding:10px;border-bottom:1px solid #e5edf2;text-align:right;white-space:nowrap}th{background:#eef8fc}.modal{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:15px;z-index:20}.modal>div{max-width:700px;width:100%;max-height:90vh;overflow:auto;background:#fff;border-radius:20px;padding:20px}.tag{display:inline-block;background:#eef7fb;padding:5px 9px;border-radius:10px;margin:3px}
 @media print{body{background:#fff}.no-print{display:none!important}.print-area{box-shadow:none!important;border:0!important}}
 </style>
 </head>
@@ -29,8 +29,8 @@ button{cursor:pointer;border:0}.primary{background:#0077b6;color:#fff}.secondary
   <div class="tabs"><button id="signupTab" class="primary" onclick="mode('signup')">تسجيل جديد</button><button id="loginTab" class="light" onclick="mode('login')">تسجيل الدخول</button></div>
   <div id="signupFields">
     <label>الاسم الكامل<input id="name"></label>
-    <label>رقم الهاتف<input id="phone"></label>
-    <label>الكود الوظيفي<input id="employeeCode"></label>
+    <label>رقم الهاتف <span style="color:#c00">(إجباري)</span><input id="phone" type="tel" inputmode="numeric" autocomplete="tel" required></label>
+    <label>الكود الوظيفي <span style="color:#c00">(إجباري)</span><input id="employeeCode" required></label>
     <label>النوع<select id="gender"><option value="">اختر</option><option>ذكر</option><option>أنثى</option></select></label>
     <label>الإدارة<select id="department">
       <option value="">اختر الإدارة</option>
@@ -118,22 +118,26 @@ function mode(m){authMode=m;const s=m==="signup";$("signupFields").classList.tog
 function productIcon(name){
  const n=String(name||"").toLowerCase();
  if(n.includes("كاتشب"))return "🍅";
- if(n.includes("مايونيز"))return "🥫";
- if(n.includes("مستردة")||n.includes("مسترد"))return "🟡";
+ if(n.includes("مايونيز"))return "🥪";
+ if(n.includes("مستردة")||n.includes("مسترد"))return "🌭";
  if(n.includes("زيت زيتون")||n.includes("زيتون"))return "🫒";
  if(n.includes("بسكويت"))return "🍪";
- if(n.includes("مقرمش")||n.includes("شيبسي"))return "🥔";
- if(n.includes("جبنة"))return "🧀";
+ if(n.includes("مقرمش")||n.includes("شيبسي"))return "🍟";
+ if(n.includes("جبنة")||n.includes("جبن"))return "🧀";
+ if(n.includes("جاتوه")||n.includes("كيك"))return "🍰";
  if(n.includes("زبدة"))return "🧈";
  if(n.includes("عسل"))return "🍯";
  if(n.includes("مربى")||n.includes("مربي"))return "🍓";
  return "📦";
 }
+function productVisual(name){const icon=productIcon(name);const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4fbff"/><stop offset="1" stop-color="#d9f1ff"/></linearGradient></defs><rect width="640" height="360" rx="32" fill="url(#g)"/><circle cx="320" cy="175" r="118" fill="#fff" opacity=".78"/><text x="320" y="220" text-anchor="middle" font-size="150">${icon}</text></svg>`;return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg)}
 function friendly(e){const m=(e?.message||"").toLowerCase();if(m.includes("invalid login credentials"))return"البريد الإلكتروني أو كلمة المرور غير صحيحة.";if(m.includes("email not confirmed"))return"يجب تأكيد البريد الإلكتروني أولًا.";if(m.includes("user already registered"))return"هذا البريد مسجل بالفعل.";return e?.message||"حدث خطأ غير متوقع."}
 async function handleAuth(){authMode==="signup"?signup():login()}
 async function signup(){
  const n=$("name").value.trim(),p=$("phone").value.trim(),c=$("employeeCode").value.trim(),g=$("gender").value,d=$("department").value,e=$("email").value.trim().toLowerCase(),pw=$("password").value,pw2=$("password2").value;
- if(!n||!e||!pw||!g||!d)return msg("أكمل بيانات التسجيل واختر الإدارة.",true);
+ if(!n||!p||!c||!e||!pw||!g||!d)return msg("رقم الهاتف والكود الوظيفي وجميع البيانات مطلوبة لإتمام التسجيل.",true);
+ if(!/^[0-9+()\-\s]{8,16}$/.test(p))return msg("اكتب رقم هاتف صحيحًا.",true);
+ if(c.length<2)return msg("اكتب الكود الوظيفي بشكل صحيح.",true);
  if(pw.length<8)return msg("كلمة المرور يجب أن تكون 8 أحرف على الأقل.",true);
  if(pw!==pw2)return msg("تأكيد كلمة المرور غير مطابق.",true);
  $("authBtn").disabled=true;
@@ -208,7 +212,7 @@ async function loadProducts(){
  const {data,error}=await sb.from("products").select("*").eq("is_active",true).order("id");
  if(error){$("products").innerHTML=`<div class="msg err">${esc(error.message)}</div>`;return}
  productsCache=data||[];
- $("products").innerHTML=productsCache.map(p=>{const icon=productIcon(p.name);return `<div class="product">${p.image_url?`<img class="product-photo" src="${esc(p.image_url)}" alt="${esc(p.name)}" onerror="this.style.display='none'">`:`<div class="icon">${icon}</div>`}<h3>${esc(p.name)}</h3><p>${esc(p.description||"")}</p><div class="price">${Number(p.price).toFixed(2)} ج.م ${p.name.includes("كسر جبنة صفراء")?"/ نصف كيلو":"/ كيلو"}</div><small>${p.name.includes("بسكويت")?"الحد الشهري: 5 أكياس":(p.name.includes("مقرمش")||p.name.includes("شيبسي"))?"الحد الشهري: مفتوح":p.name.includes("كسر جبنة صفراء")?"الكمية: عبوة نصف كيلو":`الحد الشهري الافتراضي: ${monthlyProductLimit} وحدات`}</small><p class="muted">المتاح: ${Number(p.stock||0)} قطعة/وحدة</p><button class="primary" ${p.stock<1||!canWorkerBuy()?"disabled":""} onclick='addToCart(${JSON.stringify({id:p.id,name:p.name,price:Number(p.price)})})'>إضافة للسلة</button></div>`}).join("")||'<div class="msg">لا توجد منتجات متاحة.</div>';
+ $("products").innerHTML=productsCache.map(p=>{const icon=productIcon(p.name);return `<div class="product"><img class="product-photo" src="${productVisual(p.name)}" alt="${esc(p.name)}"><h3>${esc(p.name)}</h3><p>${esc(p.description||"")}</p><div class="price">${Number(p.price).toFixed(2)} ج.م ${p.name.includes("كسر جبنة صفراء")?"/ نصف كيلو":"/ كيلو"}</div><small>${p.name.includes("بسكويت")?"الحد الشهري: 5 أكياس":(p.name.includes("مقرمش")||p.name.includes("شيبسي"))?"الحد الشهري: مفتوح":p.name.includes("كسر جبنة صفراء")?"الكمية: عبوة نصف كيلو":`الحد الشهري الافتراضي: ${monthlyProductLimit} وحدات`}</small><p class="muted">المتاح: ${Number(p.stock||0)} قطعة/وحدة</p><button class="primary" ${p.stock<1||!canWorkerBuy()?"disabled":""} onclick='addToCart(${JSON.stringify({id:p.id,name:p.name,price:Number(p.price)})})'>إضافة للسلة</button></div>`}).join("")||'<div class="msg">لا توجد منتجات متاحة.</div>';
  renderDepartmentSaleLock();
 }
 function addToCart(p){if(!canWorkerBuy()){alert("البيع مغلق حاليًا لإدارتك.");return}const x=cart.find(i=>i.id===p.id);if(x){x.qty=(Number(x.qty)||0)+1}else cart.push({...p,qty:1});updateCart();renderCart()}
@@ -252,7 +256,7 @@ async function loadAdminProducts(){const {data,error}=await sb.from("products").
     const {error:seedError}=await sb.rpc("admin_upsert_market_product",{p_id:null,p_name:specialName,p_description:"عبوة نصف كيلو بسعر 25 جنيهًا",p_price:25,p_stock:0,p_is_active:true,p_image_url:null});
     if(!seedError){const refreshed=await sb.from("products").select("*").order("id");if(!refreshed.error)productsCache=refreshed.data||[];}
   }
-  $("adminProducts").innerHTML=`<div class="card"><h2>🛒 المنتجات والمخزون</h2><p class="muted">كسر الجبنة الصفراء (نصف كيلو) بسعر 25 جنيهًا. اضبط المخزون من زر تعديل.</p><button class="primary" onclick="productForm()">➕ إضافة منتج</button><div class="card" style="margin-top:14px"><h3>⚖️ الحد الشهري الموحد</h3><p class="small">رقم واحد يطبق على كل صنف بنفس المقدار لكل عامل خلال الشهر.</p><div class="actions"><input id="monthlyLimitInput" type="number" min="0" max="10000" step="1" style="max-width:180px" value="${monthlyProductLimit||2}"><button class="primary" onclick="saveMonthlyLimit()">حفظ الحد الشهري</button></div><div id="monthlyLimitMsg"></div></div><div class="card" style="margin-top:14px"><h3>👤 تحديد حد شهري لكل عامل حسب المنتج</h3><p class="small">اكتب -1 لجعل الكمية مفتوحة، أو رقمًا لتحديد الحد الشهري.</p><select id="workerLimitUser"><option value="">اختر العامل</option></select><select id="workerLimitProduct"><option value="">اختر المنتج</option></select><input id="workerLimitValue" type="number" min="-1" max="10000" value="2"><button class="primary" onclick="saveWorkerProductLimit()">حفظ حد العامل</button><div id="workerLimitMsg"></div></div></div><div class="card" style="margin-top:16px"><h3>🏢 التحكم في البيع حسب الإدارة</h3><p class="small">حدد الإدارات المسموح لها بالشراء. الإدارات غير المحددة لن تستطيع إضافة المنتجات إلى السلة أو إرسال طلب جديد.</p><div id="departmentAccessList"></div><button class="primary" onclick="saveDepartmentAccess()">💾 حفظ صلاحيات البيع</button><div id="departmentAccessMsg"></div></div><div class="grid">${productsCache.map(p=>`<div class="product">${p.image_url?`<img class="product-photo" src="${esc(p.image_url)}" alt="${esc(p.name)}">`:`<div class="icon">${productIcon(p.name)}</div>`}<h3>${esc(p.name)}</h3><p>${Number(p.price).toFixed(2)} ج ${p.name.includes("كسر جبنة صفراء")?"/ نصف كيلو":"— السعر المسجل"} — المخزون: ${p.stock}</p><p>${p.is_active?"🟢 متاح":"🔴 موقوف"}</p><div class="actions"><button class="light" onclick="productForm(${p.id})">تعديل</button><button class="danger" onclick="deleteProduct(${p.id})">حذف المنتج</button></div></div>`).join("")}</div>`;await populateWorkerProductLimitSelectors()}
+  $("adminProducts").innerHTML=`<div class="card"><h2>🛒 المنتجات والمخزون</h2><p class="muted">كسر الجبنة الصفراء (نصف كيلو) بسعر 25 جنيهًا. اضبط المخزون من زر تعديل.</p><button class="primary" onclick="productForm()">➕ إضافة منتج</button><div class="card" style="margin-top:14px"><h3>⚖️ الحد الشهري الموحد</h3><p class="small">رقم واحد يطبق على كل صنف بنفس المقدار لكل عامل خلال الشهر.</p><div class="actions"><input id="monthlyLimitInput" type="number" min="0" max="10000" step="1" style="max-width:180px" value="${monthlyProductLimit||2}"><button class="primary" onclick="saveMonthlyLimit()">حفظ الحد الشهري</button></div><div id="monthlyLimitMsg"></div></div><div class="card" style="margin-top:14px"><h3>👤 تحديد حد شهري لكل عامل حسب المنتج</h3><p class="small">اكتب -1 لجعل الكمية مفتوحة، أو رقمًا لتحديد الحد الشهري.</p><select id="workerLimitUser"><option value="">اختر العامل</option></select><select id="workerLimitProduct"><option value="">اختر المنتج</option></select><input id="workerLimitValue" type="number" min="-1" max="10000" value="2"><button class="primary" onclick="saveWorkerProductLimit()">حفظ حد العامل</button><div id="workerLimitMsg"></div></div></div><div class="card" style="margin-top:16px"><h3>🏢 التحكم في البيع حسب الإدارة</h3><p class="small">حدد الإدارات المسموح لها بالشراء. الإدارات غير المحددة لن تستطيع إضافة المنتجات إلى السلة أو إرسال طلب جديد.</p><div id="departmentAccessList"></div><button class="primary" onclick="saveDepartmentAccess()">💾 حفظ صلاحيات البيع</button><div id="departmentAccessMsg"></div></div><div class="grid">${productsCache.map(p=>`<div class="product"><img class="product-photo" src="${productVisual(p.name)}" alt="${esc(p.name)}"><h3>${esc(p.name)}</h3><p>${Number(p.price).toFixed(2)} ج ${p.name.includes("كسر جبنة صفراء")?"/ نصف كيلو":"— السعر المسجل"} — المخزون: ${p.stock}</p><p>${p.is_active?"🟢 متاح":"🔴 موقوف"}</p><div class="actions"><button class="light" onclick="productForm(${p.id})">تعديل</button><button class="danger" onclick="deleteProduct(${p.id})">حذف المنتج</button></div></div>`).join("")}</div>`;await populateWorkerProductLimitSelectors()}
 
 async function populateWorkerProductLimitSelectors(){
  const [{data:workers,error:we},{data:products,error:pe}]=await Promise.all([sb.from("profiles").select("id,full_name,employee_code").order("full_name"),sb.from("products").select("id,name").order("name")]);
@@ -277,18 +281,18 @@ async function saveProduct(id){if(!$("pfImageUrl").value.trim()){await findProdu
 async function loadAdminWorkers(){
   const box=$("adminWorkers");
   box.innerHTML='<div class="card">جارٍ تحميل بيانات العاملين...</div>';
-  const {data,error}=await sb.from("profiles").select("id,full_name,phone,employee_code,department").order("full_name");
+  const {data,error}=await sb.rpc("admin_list_market_workers");
   if(error){box.innerHTML=`<div class="card msg err">تعذر تحميل العاملين: ${esc(error.message)}</div>`;return}
   adminWorkersCache=data||[];
-  box.innerHTML=`<div class="card"><h2>👥 تعديل إدارة العامل</h2><p class="muted">اختر الإدارة الجديدة للعامل ثم اضغط حفظ.</p><input id="workerSearch" placeholder="بحث باسم العامل أو الكود" oninput="filterAdminWorkers()"></div><div id="workersTable" class="card tablewrap"></div>`;
+  box.innerHTML=`<div class="card"><h2>👥 تعديل إدارة العامل</h2><p class="muted">اختر الإدارة الجديدة للعامل ثم اضغط حفظ.</p><input id="workerSearch" placeholder="بحث باسم العامل أو الكود أو رقم التليفون" oninput="filterAdminWorkers()"></div><div id="workersTable" class="card tablewrap"></div>`;
   renderAdminWorkers(adminWorkersCache);
 }
 function renderAdminWorkers(list){
-  $("workersTable").innerHTML=`<table><tr><th>اسم العامل</th><th>الكود</th><th>الإدارة الحالية</th><th>الإدارة الجديدة</th><th>حفظ</th></tr>${list.map(w=>`<tr><td>${esc(w.full_name||"-")}</td><td>${esc(w.employee_code||"-")}</td><td>${esc(w.department||"-")}</td><td><select id="workerDept_${esc(w.id)}">${ALL_DEPARTMENTS.map(d=>`<option ${w.department===d?"selected":""}>${esc(d)}</option>`).join("")}</select></td><td><button class="primary" onclick="saveWorkerDepartment('${esc(w.id)}')">حفظ</button></td></tr>`).join("")}</table>${list.length?"":'<p class="muted">لا توجد نتائج.</p>'}`;
+  $("workersTable").innerHTML=`<table><tr><th>اسم العامل</th><th>الكود</th><th>رقم التليفون</th><th>آخر دخول للموقع</th><th>الإدارة الحالية</th><th>الإدارة الجديدة</th><th>حفظ</th></tr>${list.map(w=>`<tr><td>${esc(w.full_name||"-")}</td><td>${esc(w.employee_code||"-")}</td><td dir="ltr">${esc(w.phone||"غير مسجل")}</td><td>${w.last_sign_in_at?new Date(w.last_sign_in_at).toLocaleString("ar-EG"):"لم يسجل دخولًا بعد"}</td><td>${esc(w.department||"-")}</td><td><select id="workerDept_${esc(w.id)}">${ALL_DEPARTMENTS.map(d=>`<option ${w.department===d?"selected":""}>${esc(d)}</option>`).join("")}</select></td><td><button class="primary" onclick="saveWorkerDepartment('${esc(w.id)}')">حفظ</button></td></tr>`).join("")}</table>${list.length?"":'<p class="muted">لا توجد نتائج.</p>'}`;
 }
 function filterAdminWorkers(){
   const q=($("workerSearch")?.value||"").trim().toLowerCase();
-  renderAdminWorkers(adminWorkersCache.filter(w=>(w.full_name||"").toLowerCase().includes(q)||String(w.employee_code||"").toLowerCase().includes(q)));
+  renderAdminWorkers(adminWorkersCache.filter(w=>(w.full_name||"").toLowerCase().includes(q)||String(w.employee_code||"").toLowerCase().includes(q)||(w.phone||"").toLowerCase().includes(q)));
 }
 async function saveWorkerDepartment(id){
   const department=$("workerDept_"+id)?.value;
