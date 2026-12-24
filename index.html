@@ -38,7 +38,7 @@ button{cursor:pointer;border:0}.primary{background:#0077b6;color:#fff}.secondary
       <option>الإدارة العامة للمشتريات</option><option>الإدارة العامة للمخازن</option><option>الإدارة العامة للإنتاج</option>
       <option>الإدارة العامة للأمن</option><option>الإدارة العامة للموارد البشرية</option><option>الإدارة العامة للشؤون القانونية</option>
       <option>الإدارة العامة للشؤون المالية</option><option>إدارة السلامة والصحة المهنية</option><option>الإدارة العامة للخدمات الفندقية</option>
-      <option>الإدارة العامة للعلاقات العامة</option><option>الإدارة العامة للصيانة</option><option>قطاع التشغيل</option><option>قطاع الخدمات</option>
+      <option>إدارة العلاقات العامة</option><option>إدارة نظم معلومات</option><option>إدارة البحوث والتطوير</option><option>إدارة التسويق والتعاقدات</option><option>الإدارة العامة لمكتب رئيس مجلس الإدارة</option><option>الإدارة العامة للصيانة</option><option>قطاع التشغيل</option><option>قطاع الخدمات</option>
     </select></label>
   </div>
   <label>البريد الإلكتروني<input id="email" type="email"></label>
@@ -154,7 +154,7 @@ async function adminLogout(){await sb.auth.signOut();location.reload()}
 async function logout(){await sb.auth.signOut();location.reload()}
 function hideAll(){["auth","adminLogin","shop","cart","workerOrders","notifications","admin"].forEach(id=>$(id).classList.add("hidden"))}
 
-const ALL_DEPARTMENTS=["الإدارة العامة للتموين","الإدارة العامة للجودة","الإدارة العامة للتخطيط","الإدارة العامة للمشتريات","الإدارة العامة للمخازن","الإدارة العامة للإنتاج","الإدارة العامة للأمن","الإدارة العامة للموارد البشرية","الإدارة العامة للشؤون القانونية","الإدارة العامة للشؤون المالية","إدارة السلامة والصحة المهنية","الإدارة العامة للخدمات الفندقية","الإدارة العامة للعلاقات العامة","الإدارة العامة للصيانة","قطاع التشغيل","قطاع الخدمات"];
+const ALL_DEPARTMENTS=["الإدارة العامة للتموين","الإدارة العامة للجودة","الإدارة العامة للتخطيط","الإدارة العامة للمشتريات","الإدارة العامة للمخازن","الإدارة العامة للإنتاج","الإدارة العامة للأمن","الإدارة العامة للموارد البشرية","الإدارة العامة للشؤون القانونية","الإدارة العامة للشؤون المالية","إدارة السلامة والصحة المهنية","الإدارة العامة للخدمات الفندقية","إدارة العلاقات العامة","إدارة نظم معلومات","إدارة البحوث والتطوير","إدارة التسويق والتعاقدات","الإدارة العامة لمكتب رئيس مجلس الإدارة","الإدارة العامة للصيانة","قطاع التشغيل","قطاع الخدمات"];
 
 async function loadDepartmentAccess(){
   const {data,error}=await sb.from("market_department_access").select("department,is_allowed").order("department");
