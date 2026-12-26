@@ -101,7 +101,8 @@ img:not(.brand-logo){display:none!important}
 
 <section id="shop" class="hidden">
   <div class="card">
-    <div class="topnav"><button class="secondary" data-action="showOrders()"><span class="ui-icon" aria-hidden="true"><i data-lucide="package"></i></span> طلباتي</button><button class="secondary" data-action="showNotifications()"><span class="ui-icon" aria-hidden="true"><i data-lucide="bell"></i></span> الإشعارات</button><button class="primary" data-action="showCart()"><span class="ui-icon" aria-hidden="true"><i data-lucide="shopping-cart"></i></span> السلة <span id="cartCount" class="cart-count">0</span></button></div>
+    <div class="topnav"><button class="secondary" data-action="showOrders()"><span class="ui-icon" aria-hidden="true"><i data-lucide="package"></i></span> طلباتي</button><button class="secondary" data-action="showNotifications()"><span class="ui-icon" aria-hidden="true"><i data-lucide="bell"></i></span> الإشعارات</button><button class="primary" data-action="showCart()"><span class="ui-icon" aria-hidden="true"><i data-lucide="shopping-cart"></i></span> السلة <span id="cartCount" class="cart-count">0</span></button><button class="secondary" onclick="openWorkerProfileModal()">👤 حسابي</button>
+</div>
     <div id="workerSummary"></div>
   </div>
   <div class="grid" id="products"></div>
@@ -777,6 +778,88 @@ document.addEventListener("click",function(event){
       };
     }
   });
+</script>
+<script>
+  // دالة فتح نافذة بيانات العامل وتغيير كلمة المرور مباشرة
+  async function openWorkerProfileModal() {
+    if (typeof currentUser === 'undefined' || !currentUser) return;
+
+    const oldModal = document.getElementById('workerProfileModal');
+    if (oldModal) oldModal.remove();
+
+    let profile = currentUser.user_metadata || {};
+    try {
+      if (typeof sb !== 'undefined') {
+        const { data } = await sb.from('profiles').select('*').eq('id', currentUser.id).single();
+        if (data) profile = { ...profile, ...data };
+      }
+    } catch (e) {}
+
+    const modalHtml = `
+      <div id="workerProfileModal" style="position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:99999; display:flex; align-items:center; justify-content:center; padding:15px; direction:rtl;">
+        <div style="background:#fff; width:100%; max-width:420px; border-radius:14px; padding:20px; box-shadow:0 10px 30px rgba(0,0,0,0.25); font-family:inherit;">
+          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #eee; padding-bottom:10px; margin-bottom:15px;">
+            <h3 style="margin:0; color:#003366;">👤 بياناتي وتغيير كلمة السر</h3>
+            <button onclick="document.getElementById('workerProfileModal').remove()" style="background:#eee; border:none; border-radius:8px; padding:5px 10px; cursor:pointer; font-weight:bold;">✕</button>
+          </div>
+
+          <div style="background:#f8fafc; padding:12px; border-radius:10px; border:1px solid #e2e8f0; margin-bottom:18px; font-size:14px; line-height:1.8;">
+            <div><strong>الاسم:</strong> ${profile.full_name || 'غير مسجل'}</div>
+            <div><strong>الكود الوظيفي:</strong> ${profile.employee_code || 'غير مسجل'}</div>
+            <div><strong>الإدارة / القطاع:</strong> ${profile.department || 'غير مسجل'}</div>
+            <div><strong>رقم الهاتف:</strong> ${profile.phone || 'غير مسجل'}</div>
+            <div style="font-size:12px; color:#64748b; margin-top:6px;">* لتعديل البيانات الأساسية يرجى الرجوع للإدارة.</div>
+          </div>
+
+          <div style="border-top:1px solid #eee; padding-top:14px;">
+            <label style="display:block; font-weight:bold; margin-bottom:6px; color:#003366;">🔑 تغيير كلمة المرور الجديدة:</label>
+            <input type="password" id="newWorkerPass" placeholder="اكتب كلمة السر الجديدة (6 أحرف على الأقل)" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:10px; box-sizing:border-box;">
+            <input type="password" id="confirmWorkerPass" placeholder="أعد كتابة كلمة السر الجديدة للتأكيد" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:12px; box-sizing:border-box;">
+            <div id="passChangeMsg" style="font-size:13px; margin-bottom:10px; font-weight:bold;"></div>
+            <button id="saveWorkerPassBtn" style="width:100%; background:#003366; color:#fff; border:none; padding:11px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:15px;">حفظ كلمة السر الجديدة</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+    document.getElementById('saveWorkerPassBtn').onclick = async function() {
+      const p1 = document.getElementById('newWorkerPass').value.trim();
+      const p2 = document.getElementById('confirmWorkerPass').value.trim();
+      const msgBox = document.getElementById('passChangeMsg');
+
+      if (p1.length < 6) {
+        msgBox.style.color = '#dc2626';
+        msgBox.textContent = '⚠️ يجب أن تكون كلمة السر 6 أحرف أو أرقام على الأقل.';
+        return;
+      }
+      if (p1 !== p2) {
+        msgBox.style.color = '#dc2626';
+        msgBox.textContent = '⚠️ كلمتا السر غير متطابقتين.';
+        return;
+      }
+
+      msgBox.style.color = '#003366';
+      msgBox.textContent = 'جاري تحديث كلمة السر...';
+
+      try {
+        const { error } = await sb.auth.updateUser({ password: p1 });
+        if (error) {
+          msgBox.style.color = '#dc2626';
+          msgBox.textContent = '❌ تعذر التحديث: ' + error.message;
+        } else {
+          msgBox.style.color = '#16a34a';
+          msgBox.textContent = '✅ تم تغيير كلمة السر بنجاح! استخدمها في تسجيل الدخول القادم.';
+          document.getElementById('newWorkerPass').value = '';
+          document.getElementById('confirmWorkerPass').value = '';
+        }
+      } catch (err) {
+        msgBox.style.color = '#dc2626';
+        msgBox.textContent = '❌ حدث خطأ غير متوقع، حاول مرة أخرى.';
+      }
+    };
+  }
 </script>
 
 </body>
