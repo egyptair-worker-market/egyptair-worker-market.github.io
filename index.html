@@ -498,8 +498,16 @@ document.addEventListener("click",function(event){
   });
 </script>
 <script>
-  // حفظ الصفحة أو التبويب الحالي عند الضغط على أي زر
+  // 1. منع ظهور الرسالة الحمراء (الإدارة: غير محددة) أثناء تحميل البيانات
+  const hideWarn = document.createElement('style');
+  hideWarn.id = 'hideDeptWarnTemp';
+  hideWarn.textContent = '#departmentSaleLock, .error { display: none !important; }';
+  document.head.appendChild(hideWarn);
+  setTimeout(() => { const el = document.getElementById('hideDeptWarnTemp'); if (el) el.remove(); }, 2500);
+
+  // 2. حفظ الصفحة أو التبويب الحالي (في الأدمن أو العاملين)
   document.addEventListener('click', function(e) {
+    if (!e.isTrusted) return;
     const btn = e.target.closest('button');
     if (!btn) return;
     const act = btn.getAttribute('data-action') || btn.getAttribute('onclick') || '';
@@ -508,16 +516,31 @@ document.addEventListener("click",function(event){
     }
   });
 
-  // فتح الصفحة المحفوظة مرة واحدة فقط بعد التحميل بدون أي رعشة
-  window.addEventListener('load', function() {
+  // 3. فتح الصفحة المحفوظة فور جاهزية البيانات عشان ما يطلعش بره
+  window.addEventListener('DOMContentLoaded', function() {
     const saved = sessionStorage.getItem('stayHere');
     if (!saved || saved.includes('showShop')) return;
-    setTimeout(function() {
-      const target = document.querySelector(`[data-action="${saved}"], [onclick="${saved}"]`);
-      if (target) target.click();
-    }, 1200);
+
+    let done = false;
+    let tries = 0;
+    const timer = setInterval(() => {
+      tries++;
+      if (done || tries > 30) { clearInterval(timer); return; }
+
+      const isAdmin = saved.includes('adminView');
+      const box = document.getElementById(isAdmin ? 'admin' : 'shop');
+      if (box && !box.classList.contains('hidden')) {
+        const target = document.querySelector(`[data-action="${saved}"], [onclick="${saved}"]`);
+        if (target) {
+          done = true;
+          clearInterval(timer);
+          setTimeout(() => target.click(), 150);
+        }
+      }
+    }, 200);
   });
 </script>
+
 
 <script>
   window.addEventListener('DOMContentLoaded', function() {
