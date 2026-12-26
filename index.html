@@ -675,19 +675,21 @@ document.addEventListener("click",function(event){
   });
 </script>
 
-  <script>
+<script>
   window.addEventListener('DOMContentLoaded', function() {
-    // 1. إضافة زر "حسابي" في الشريط العلوي بجانب زر الإشعارات
-    const notifBtn = document.querySelector('[onclick*="showNotifications"]');
-    if (notifBtn && !document.getElementById('myProfileBtn')) {
-      const profileBtn = document.createElement('button');
-      profileBtn.id = 'myProfileBtn';
-      profileBtn.innerHTML = '👤 حسابي';
-      profileBtn.style.cssText = notifBtn.style.cssText;
-      profileBtn.className = notifBtn.className;
-      profileBtn.onclick = openWorkerProfileModal;
-      notifBtn.parentNode.insertBefore(profileBtn, notifBtn);
-    }
+    // 1. مراقبة ظهور زر الإشعارات بعد تسجيل الدخول وإضافة زر "حسابي" بجانبه فوراً
+    setInterval(() => {
+      const notifBtn = document.querySelector('[onclick*="showNotifications"]');
+      if (notifBtn && !document.getElementById('myProfileBtn')) {
+        const profileBtn = document.createElement('button');
+        profileBtn.id = 'myProfileBtn';
+        profileBtn.innerHTML = '👤 حسابي';
+        profileBtn.style.cssText = notifBtn.style.cssText;
+        profileBtn.className = notifBtn.className;
+        profileBtn.onclick = openWorkerProfileModal;
+        notifBtn.parentNode.insertBefore(profileBtn, notifBtn);
+      }
+    }, 500);
 
     // 2. إنشاء نافذة عرض البيانات وتغيير كلمة المرور (للقراءة فقط للبيانات + تعديل الباسورد)
     async function openWorkerProfileModal() {
