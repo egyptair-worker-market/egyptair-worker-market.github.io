@@ -64,13 +64,22 @@ img:not(.brand-logo){display:none!important}
 </style>
 </head>
 <body>
-  <header style="display:flex; justify-content:space-between; align-items:center; padding:10px 16px; gap:10px;">
-    <div class="brand" style="display:flex; align-items:center; gap:12px; text-align:right;">
-      <div style="width:58px; height:58px; overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0;"><img class="brand-logo" src="image_ecbc9103.jpg" alt="شعار مصر للطيران" style="width:100%; height:100%; object-fit:cover; object-position:50% 24%; transform:scale(1.65); filter:invert(1) brightness(1.8); mix-blend-mode:screen;"></div>
+   <header style="display:flex; justify-content:space-between; align-items:center; padding:10px 16px; gap:10px; direction:rtl;">
+    <!-- العنوان في أقصى اليمين -->
+    <div class="brand-copy" style="text-align:right; line-height:1.4;">
+      <h1 style="margin:0; font-size:16px; font-weight:bold;">شركة مصر للطيران للخدمات الجوية</h1>
+      <div style="font-size:13px; opacity:0.9;">سوق العاملين</div>
+    </div>
 
+    <!-- الشعار في أقصى اليسار (الشمال) -->
+    <div style="display:flex; align-items:center; gap:10px; flex-shrink:0;">
+      <div id="account" class="account" style="width:auto!important;"></div>
+      <div style="width:74px; height:58px; overflow:hidden; display:flex; align-items:center; justify-content:center;">
+        <img class="brand-logo" src="image_ecbc9103.jpg" alt="IN-FLIGHT SERVICES" style="width:100%; height:100%; object-fit:contain; transform:scale(1.3); filter:invert(1) brightness(1.8); mix-blend-mode:screen;">
+      </div>
+    </div>
+  </header>
 
-      <div class="brand-copy" style="line-height:1.4;">
-        <h1 style="margin:0; font-size:16px; font-weight:bold;">شركة مصر للطيران للخدمات الجوية</h1>
         <div style="font-size:13px; opacity:0.9;">سوق العاملين</div>
       </div>
     </div>
