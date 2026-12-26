@@ -887,34 +887,40 @@ document.addEventListener("click",function(event){
   }
 </script>
   <script>
+<script>
   window.addEventListener('DOMContentLoaded', function() {
-    // مراقبة قسم السجل في لوحة الإدارة وإضافة زر "حذف السجل بالكامل" تلقائياً
     setInterval(() => {
       const adminBox = document.getElementById('admin');
       if (!adminBox || adminBox.classList.contains('hidden')) return;
 
-      // البحث عن قسم السجل عند فتحه
-      const logContainer = document.getElementById('adminLogs') || document.getElementById('logs') || Array.from(adminBox.querySelectorAll('div, section')).find(el => el.innerText.includes('السجل') && el.querySelector('table'));
+      // البحث عن عنوان "سجل العمليات" الظاهر في الصفحة
+      const heading = Array.from(adminBox.querySelectorAll('h2, h3, h4, div')).find(el => el.textContent.trim() === 'سجل العمليات');
 
-      if (logContainer && !document.getElementById('clearAdminLogsBtn')) {
-        const btnWrap = document.createElement('div');
-        btnWrap.style.cssText = 'display:flex; justify-content:flex-end; margin-bottom:12px;';
-        btnWrap.innerHTML = `<button id="clearAdminLogsBtn" style="background:#dc2626; color:#fff; border:none; padding:10px 18px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:14px;">حذف السجل بالكامل</button>`;
-        logContainer.prepend(btnWrap);
+      if (heading && !document.getElementById('clearAdminLogsBtn')) {
+        const btn = document.createElement('button');
+        btn.id = 'clearAdminLogsBtn';
+        btn.textContent = 'حذف السجل بالكامل';
+        btn.style.cssText = 'background:#dc2626; color:#fff; border:none; padding:8px 16px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:14px; margin-right:auto;';
 
-        document.getElementById('clearAdminLogsBtn').onclick = async function() {
+        // وضع الزر بجانب عنوان "سجل العمليات" في نفس الصف
+        const parent = heading.parentElement;
+        parent.style.display = 'flex';
+        parent.style.alignItems = 'center';
+        parent.style.justifyContent = 'space-between';
+        parent.appendChild(btn);
+
+        btn.onclick = async function() {
           if (!confirm('هل أنت متأكد من حذف جميع سجلات العمليات نهائياً؟ لا يمكن التراجع عن هذه الخطوة.')) return;
 
           this.disabled = true;
           this.textContent = 'جاري الحذف...';
 
           try {
-            // محاولة الحذف من جدول السجلات في Supabase
-            const possibleTables = ['audit_logs', 'admin_logs', 'logs', 'activity_logs'];
+            const possibleTables = ['audit_logs', 'admin_logs', 'logs', 'activity_logs', 'operations_log'];
             let deleted = false;
 
             for (const table of possibleTables) {
-              const { error } = await sb.from(table).delete().neq('id', 0);
+              const { error } = await sb.from(table).delete().not('id', 'is', null);
               if (!error) {
                 deleted = true;
                 break;
@@ -922,11 +928,10 @@ document.addEventListener("click",function(event){
             }
 
             if (deleted) {
-              alert('تم حذف السجل بنجاح.');
-              if (typeof loadAdminLogs === 'function') loadAdminLogs();
-              else location.reload();
+              alert('تم حذف سجل العمليات بنجاح.');
+              location.reload();
             } else {
-              alert('تعذر الحذف من قاعدة البيانات، قد يلزم تفعيل صلاحية الحذف (RLS) في Supabase.');
+              alert('تعذر الحذف: يرجى تفعيل صلاحية الحذف في لوحة تحكم Supabase أولاً.');
             }
           } catch (e) {
             alert('حدث خطأ أثناء الحذف.');
@@ -936,9 +941,10 @@ document.addEventListener("click",function(event){
           this.textContent = 'حذف السجل بالكامل';
         };
       }
-    }, 600);
+    }, 500);
   });
 </script>
+
 <!-- بداية كود تفعيل الإدارات في لوحة الأدمن -->
 <script>
 document.addEventListener("DOMContentLoaded", function () {
