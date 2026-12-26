@@ -554,11 +554,55 @@ document.addEventListener("click",function(event){
 </script>
 <script>
   window.addEventListener('DOMContentLoaded', function() {
-    // 1. طلب إذن الإشعارات على هاتف العامل بمجرد لمس الشاشة لأول مرة
-    if ('Notification' in window && Notification.permission === 'default') {
+    // 1. طلب إذن الإشعارات فوراً عند لمس الشاشة
+    if ('Notification' in window && Notification.permission !== 'granted') {
       document.addEventListener('click', () => {
         Notification.requestPermission();
       }, { once: true });
+    }
+
+    // دالة لإصدار صوت تنبيه ناعم بدون الحاجة لملف صوت خارجي
+    function playNotifSound() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime); // نغمة واضحة
+        gain.gain.setValueAtTime(0.2, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.5);
+      } catch (e) {}
+    }
+
+    // دالة عرض الإشعار (في شريط إشعارات الأندرويد + شريط منبثق داخل التطبيق + صوت)
+    async function triggerAlert(title, message) {
+      playNotifSound();
+
+      // أ) إشعار شريط الهاتف العلوي (يعمل على الأندرويد بصوت واهتزاز)
+      if ('Notification' in window && Notification.permission === 'granted') {
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.ready;
+          reg.showNotification(title, {
+            body: message,
+            icon: 'icon.png',
+            vibrate: [200, 100, 200]
+          });
+        } else {
+          new Notification(title, { body: message, icon: 'icon.png' });
+        }
+      }
+
+      // ب) شريط تنبيه فوري يظهر أعلى الشاشة داخل الموقع
+      const banner = document.createElement('div');
+      banner.style.cssText = 'position:fixed; top:15px; left:50%; transform:translateX(-50%); background:#003366; color:#fff; padding:14px 20px; border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,0.3); z-index:99999; width:90%; max-width:400px; text-align:right; font-family:inherit; border-right:5px solid #f59e0b;';
+      banner.innerHTML = `<div style="font-weight:bold; margin-bottom:4px;">🔔 ${title}</div><div style="font-size:14px;">${message}</div>`;
+      banner.onclick = () => { banner.remove(); if (typeof showNotifications === 'function') showNotifications(); };
+      document.body.appendChild(banner);
+      setTimeout(() => banner.remove(), 7000);
     }
 
     // 2. إرسال إشعار للعامل تلقائياً عند تغيير حالة الطلب من لوحة الإدارة
@@ -582,9 +626,7 @@ document.addEventListener("click",function(event){
               message: msg
             });
           }
-        } catch (err) {
-          console.log('Notification insert error:', err);
-        }
+        } catch (err) {}
       };
     }
 
@@ -605,8 +647,8 @@ document.addEventListener("click",function(event){
       };
     }
 
-    // 4. فحص الإشعارات الجديدة كل 15 ثانية وإظهار تنبيه على شاشة الهاتف
-    let lastNotifId = localStorage.getItem('lastSeenNotifId') || null;
+    // 4. فحص الإشعارات الجديدة كل 5 ثوانٍ وإطلاق التنبيه والصوت فوراً
+    let lastNotifId = localStorage.getItem('lastSeenNotifId') || '0';
     setInterval(async () => {
       if (typeof currentUser === 'undefined' || !currentUser || typeof sb === 'undefined') return;
       const { data } = await sb.from('notifications')
@@ -617,27 +659,20 @@ document.addEventListener("click",function(event){
 
       if (data && data.length > 0) {
         const latest = data[0];
-        if (lastNotifId && String(latest.id) !== String(lastNotifId)) {
-          // إظهار إشعار على الهاتف
-          if ('Notification' in window && Notification.permission === 'granted') {
-            new Notification(latest.title || 'سوق العاملين', {
-              body: latest.message,
-              icon: 'icon.png'
-            });
-          }
-          // تمييز زر الإشعارات بلون ملفت داخل الموقع
+        if (String(latest.id) !== String(lastNotifId)) {
+          lastNotifId = latest.id;
+          localStorage.setItem('lastSeenNotifId', latest.id);
+          triggerAlert(latest.title || 'سوق العاملين', latest.message);
+
           const notifBtn = document.querySelector('[onclick*="showNotifications"]');
           if (notifBtn) {
             notifBtn.style.backgroundColor = '#d97706';
             notifBtn.style.color = '#ffffff';
           }
         }
-        lastNotifId = latest.id;
-        localStorage.setItem('lastSeenNotifId', latest.id);
       }
-    }, 15000);
+    }, 5000);
   });
 </script>
-
 </body>
 </html>
