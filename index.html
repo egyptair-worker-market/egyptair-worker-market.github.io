@@ -498,49 +498,54 @@ document.addEventListener("click",function(event){
   });
 </script>
 <script>
-  // 1. حفظ آخر تبويب تم فتحه وتجاهل الضغطات الآلية
-  document.addEventListener('click', function(e) {
-    if (!e.isTrusted) return; // تجاهل الضغطات البرمجية التلقائية
-    const btn = e.target.closest('button, a, [role="button"]');
-    if (!btn) return;
-    
-    const action = btn.getAttribute('onclick') || '';
-    const text = btn.innerText.trim();
-    
-    // حفظ أزرار التنقل الرئيسية فقط
-    if (action.includes('show') || action.includes('adminView') || text.includes('المنتجات') || text.includes('الطلبات') || text.includes('المخزون') || text.includes('السلة') || text.includes('تفعيل') || text.includes('السجل')) {
-      sessionStorage.setItem('lastNavType', action ? 'onclick' : 'text');
-      sessionStorage.setItem('lastNavVal', action || text);
+  // مسح أي ذاكرة قديمة كانت تسبب فتح السلة بالخطأ
+  if (sessionStorage.getItem('lastNavVal')) {
+    sessionStorage.removeItem('lastNavVal');
+    sessionStorage.removeItem('lastNavType');
+  }
+
+  // 1. ربط دوال الموقع الأصلية مباشرة لتسجيل الصفحة الحالية بدقة
+  window.addEventListener('DOMContentLoaded', function() {
+    const funcs = ['showShop', 'showCart', 'showOrders', 'showNotifications'];
+    funcs.forEach(fn => {
+      if (typeof window[fn] === 'function') {
+        const orig = window[fn];
+        window[fn] = function() {
+          sessionStorage.setItem('exactPage', fn);
+          return orig.apply(this, arguments);
+        };
+      }
+    });
+
+    if (typeof window.adminView === 'function') {
+      const origAdmin = window.adminView;
+      window.adminView = function(v) {
+        sessionStorage.setItem('exactPage', 'admin:' + v);
+        return origAdmin.apply(this, arguments);
+      };
+    }
+
+    // 2. استعادة الصفحة المحفوظة فور انتهاء تحميل البيانات
+    const saved = sessionStorage.getItem('exactPage');
+    if (saved && saved !== 'showShop') {
+      let tries = 0;
+      const timer = setInterval(() => {
+        tries++;
+        const shopVisible = document.getElementById('shop') && !document.getElementById('shop').classList.contains('hidden');
+        if (shopVisible) {
+          if (saved.startsWith('admin:')) {
+            const v = saved.split(':')[1];
+            if (typeof adminView === 'function') adminView(v);
+          } else if (typeof window[saved] === 'function') {
+            window[saved]();
+          }
+          clearInterval(timer);
+        }
+        if (tries > 25) clearInterval(timer);
+      }, 200);
     }
   });
-
-  // 2. تثبيت الصفحة المفتوحة ومنع الموقع من إرجاعك للوحة التحكم بعد اكتمال التحميل
-  window.addEventListener('load', function() {
-    const navType = sessionStorage.getItem('lastNavType');
-    const navVal = sessionStorage.getItem('lastNavVal');
-    if (!navType || !navVal) return;
-
-    let elapsed = 0;
-    const lockInterval = setInterval(function() {
-      elapsed += 300;
-      let targetBtn = null;
-
-      if (navType === 'onclick') {
-        targetBtn = document.querySelector(`[onclick="${navVal}"]`);
-      } else {
-        const allBtns = Array.from(document.querySelectorAll('button, a, [role="button"]'));
-        targetBtn = allBtns.find(b => b.innerText.trim() === navVal && b.offsetParent !== null);
-      }
-
-      // الضغط على التبويب المحفوظ إذا كان ظاهراً ولم يكن مفعّلاً حالياً
-      if (targetBtn && targetBtn.offsetParent !== null && !targetBtn.classList.contains('active')) {
-        targetBtn.click();
-      }
-
-      // إيقاف المراقبة بعد 6 ثوانٍ لضمان استقرار الصفحة تماماً
-      if (elapsed >= 6000) clearInterval(lockInterval);
-    }, 300);
-  });
 </script>
+
 </body>
 </html>
