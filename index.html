@@ -890,14 +890,12 @@ document.addEventListener("click",function(event){
 <script>
   window.addEventListener('DOMContentLoaded', function() {
     setInterval(() => {
-      // البحث عن عنوان "سجل العمليات" الظاهر
       const candidates = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span, p'))
         .filter(el => el.offsetParent !== null && el.innerText && el.innerText.trim().includes('سجل العمليات') && el.innerText.trim().length < 40);
 
       const heading = candidates[candidates.length - 1];
 
       if (heading && !document.getElementById('clearAdminLogsBtn')) {
-        // الصعود إلى البطاقة الخارجية لقسم السجل لوضع الزر فوقها دون إفساد التنسيق الداخلي
         const card = heading.closest('.card') || heading.parentElement;
 
         const wrap = document.createElement('div');
@@ -913,30 +911,15 @@ document.addEventListener("click",function(event){
           this.textContent = 'جاري الحذف...';
 
           try {
-            const html = document.documentElement.innerHTML;
-            const idx = html.indexOf('سجل العمليات');
-            const nearbyCode = idx !== -1 ? html.slice(Math.max(0, idx - 600), idx + 600) : '';
-            const match = nearbyCode.match(/sb\.from\(["'`]([^"'`]+)["'`]\)/);
-
-            const tablesToTry = match ? [match[1]] : ['audit_logs', 'admin_logs', 'logs', 'activity_logs', 'operations_log'];
-            let deleted = false;
-
-            for (const table of tablesToTry) {
-              const { error } = await sb.from(table).delete().not('id', 'is', null);
-              if (!error) {
-                deleted = true;
-                break;
-              }
-            }
-
-            if (deleted) {
-              alert('تم حذف سجل العمليات بنجاح.');
+            const { error } = await sb.rpc('clear_all_admin_logs');
+            if (!error) {
+              alert('تم حذف سجل العمليات بالكامل بنجاح.');
               location.reload();
             } else {
-              alert('تم منع الحذف من قاعدة البيانات. يرجى تشغيل كود الصلاحية في Supabase SQL Editor.');
+              alert('خطأ من السيرفر: ' + error.message);
             }
           } catch (e) {
-            alert('حدث خطأ أثناء الحذف.');
+            alert('حدث خطأ أثناء الاتصال بالسيرفر.');
           }
 
           this.disabled = false;
@@ -946,7 +929,6 @@ document.addEventListener("click",function(event){
     }, 500);
   });
 </script>
-
 
 <!-- بداية كود تفعيل الإدارات في لوحة الأدمن -->
 <script>
