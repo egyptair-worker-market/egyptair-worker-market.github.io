@@ -472,5 +472,33 @@ document.addEventListener("click",function(event){
  }
 })();
 </script>
+<script>
+  // 1. تفعيل ملف التطبيق في الخلفية
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
+
+  // 2. برمجة زر التثبيت
+  let deferredPrompt;
+  const installBtn = document.getElementById('installAppBtn');
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    // إظهار الزر للمستخدم
+    installBtn.style.display = 'block';
+  });
+
+  installBtn.addEventListener('click', async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        installBtn.style.display = 'none'; // إخفاء الزر بعد التثبيت
+      }
+      deferredPrompt = null;
+    }
+  });
+</script>
 </body>
 </html>
