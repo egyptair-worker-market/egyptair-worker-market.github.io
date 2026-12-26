@@ -64,13 +64,17 @@ img:not(.brand-logo){display:none!important}
 </style>
 </head>
 <body>
-<header>
-  <div class="brand">
-    <img class="brand-logo" src="https://commons.wikimedia.org/wiki/Special:FilePath/Egyptair-Logo-2010.svg" alt="شعار مصر للطيران" loading="lazy" decoding="async" onerror="this.style.display='none'">
-    <div class="brand-copy"><h1>شركة مصر للطيران للخدمات الجوية</h1><div>سوق العاملين</div></div>
-  </div>
-  <div id="account" class="account"></div>
-</header>
+  <header style="display:flex; justify-content:space-between; align-items:center; padding:10px 16px; gap:10px;">
+    <div class="brand" style="display:flex; align-items:center; gap:12px; text-align:right;">
+      <img class="brand-logo" src="image_ecbc9103.jpg" alt="شعار مصر للطيران للخدمات الجوية" style="width:62px; height:62px; object-fit:contain; background:#ffffff; border-radius:12px; padding:4px; flex-shrink:0;">
+      <div class="brand-copy" style="line-height:1.4;">
+        <h1 style="margin:0; font-size:16px; font-weight:bold;">شركة مصر للطيران للخدمات الجوية</h1>
+        <div style="font-size:13px; opacity:0.9;">سوق العاملين</div>
+      </div>
+    </div>
+    <div id="account" class="account" style="width:auto!important; flex-shrink:0;"></div>
+  </header>
+
 
 <main>
 <section id="auth" class="auth card">
