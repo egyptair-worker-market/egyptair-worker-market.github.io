@@ -1026,41 +1026,38 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 <!-- نهاية كود تفعيل الإدارات -->
-<!-- بداية كود تصحيح وحدة البيع (كيس نصف كيلو) لكسر الشيدر والجاتوه -->
+<!-- بداية كود تصحيح وحدة البيع (كجم -> كيس نصف كيلو) -->
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-  // قائمة المنتجات التي تباع بوحدة كيس نصف كيلو
-  const halfKiloProducts = ["كسر الجبنة الشيدر", "كسر الجاتوه", "كسر جبنة شيدر", "كسر جاتوه"];
+  // الكلمات الدالة على المنتجات التي تباع بالكيس النصف كيلو
+  const halfKiloKeywords = ["كسر جبنة شيدر", "كسر الجبنة الشيدر", "كسر جاتوه", "كسر الجاتوه"];
 
   function fixOrderUnits() {
-    // البحث عن عناصر الطلبات أو السلة التي تحتوي على أسماء هذه المنتجات
-    const allElements = document.querySelectorAll("div, li, tr, p, span");
+    // البحث في كل العناصر النصية المباشرة في الصفحة
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+    let node;
 
-    allElements.forEach(el => {
-      // نتأكد أن العنصر يحتوي على اسم المنتج ولا يحتوي على عناصر كثيرة متداخلة
-      if (el.children.length <= 4) {
-        const text = el.textContent;
-        const isHalfKiloItem = halfKiloProducts.some(name => text.includes(name));
-
-        if (isHalfKiloItem && text.includes("كيلو") && !text.includes("نصف كيلو")) {
-          // استبدال كلمة "كيلو" بـ "كيس (نصف كيلو)" في النصوص الفرعية بدقة
-          el.querySelectorAll("*").forEach(child => {
-            if (child.children.length === 0 && child.textContent.includes("كيلو") && !child.textContent.includes("نصف كيلو")) {
-              child.textContent = child.textContent.replace(/كيلو/g, "كيس (نصف كيلو)");
-            }
-          });
-        }
+    while ((node = walker.nextNode())) {
+      const text = node.nodeValue;
+      // التحقق إذا كان النص يحتوي على اسم المنتج ومعه كلمة "كجم" أو "كيلو"
+      const hasProduct = halfKiloKeywords.some(keyword => text.includes(keyword));
+      
+      if (hasProduct && (text.includes("كجم") || text.includes("كيلو")) && !text.includes("نصف كيلو")) {
+        node.nodeValue = text
+          .replace(/كجم/g, "كيس (نصف كيلو)")
+          .replace(/كيلو/g, "كيس (نصف كيلو)");
       }
-    });
+    }
   }
 
-  // تشغيل الفحص باستمرار عند تحديث الطلبات أو فتح السلة
+  // تشغيل التعديل فوراً وعند أي تحديث في الصفحة
   fixOrderUnits();
   const unitObserver = new MutationObserver(fixOrderUnits);
-  unitObserver.observe(document.body, { childList: true, subtree: true });
+  unitObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
 });
 </script>
 <!-- نهاية كود تصحيح وحدة البيع -->
+
 
 </body>
 </html>
