@@ -1,0 +1,15 @@
+{
+  "name": "سوق العاملين - مصر للطيران",
+  "short_name": "سوق العاملين",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#003366",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
