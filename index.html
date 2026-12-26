@@ -886,40 +886,42 @@ document.addEventListener("click",function(event){
     };
   }
 </script>
-   
+
 <script>
   window.addEventListener('DOMContentLoaded', function() {
     setInterval(() => {
-      const adminBox = document.getElementById('admin');
-      if (!adminBox || adminBox.classList.contains('hidden')) return;
+      // البحث عن عنوان "سجل العمليات" الظاهر
+      const candidates = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span, p'))
+        .filter(el => el.offsetParent !== null && el.innerText && el.innerText.trim().includes('سجل العمليات') && el.innerText.trim().length < 40);
 
-      // البحث عن عنوان "سجل العمليات" الظاهر في الصفحة
-      const heading = Array.from(adminBox.querySelectorAll('h2, h3, h4, div')).find(el => el.textContent.trim() === 'سجل العمليات');
+      const heading = candidates[candidates.length - 1];
 
       if (heading && !document.getElementById('clearAdminLogsBtn')) {
-        const btn = document.createElement('button');
-        btn.id = 'clearAdminLogsBtn';
-        btn.textContent = 'حذف السجل بالكامل';
-        btn.style.cssText = 'background:#dc2626; color:#fff; border:none; padding:8px 16px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:14px; margin-right:auto;';
+        // الصعود إلى البطاقة الخارجية لقسم السجل لوضع الزر فوقها دون إفساد التنسيق الداخلي
+        const card = heading.closest('.card') || heading.parentElement;
 
-        // وضع الزر بجانب عنوان "سجل العمليات" في نفس الصف
-        const parent = heading.parentElement;
-        parent.style.display = 'flex';
-        parent.style.alignItems = 'center';
-        parent.style.justifyContent = 'space-between';
-        parent.appendChild(btn);
+        const wrap = document.createElement('div');
+        wrap.style.cssText = 'display:block; width:100%; margin-bottom:12px; text-align:left;';
+        wrap.innerHTML = `<button id="clearAdminLogsBtn" style="background:#dc2626; color:#fff; border:none; padding:10px 20px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:14px;">حذف السجل بالكامل</button>`;
 
-        btn.onclick = async function() {
-          if (!confirm('هل أنت متأكد من حذف جميع سجلات العمليات نهائياً؟ لا يمكن التراجع عن هذه الخطوة.')) return;
+        card.insertAdjacentElement('beforebegin', wrap);
+
+        document.getElementById('clearAdminLogsBtn').onclick = async function() {
+          if (!confirm('هل أنت متأكد من حذف جميع سجلات العمليات نهائياً؟')) return;
 
           this.disabled = true;
           this.textContent = 'جاري الحذف...';
 
           try {
-            const possibleTables = ['audit_logs', 'admin_logs', 'logs', 'activity_logs', 'operations_log'];
+            const html = document.documentElement.innerHTML;
+            const idx = html.indexOf('سجل العمليات');
+            const nearbyCode = idx !== -1 ? html.slice(Math.max(0, idx - 600), idx + 600) : '';
+            const match = nearbyCode.match(/sb\.from\(["'`]([^"'`]+)["'`]\)/);
+
+            const tablesToTry = match ? [match[1]] : ['audit_logs', 'admin_logs', 'logs', 'activity_logs', 'operations_log'];
             let deleted = false;
 
-            for (const table of possibleTables) {
+            for (const table of tablesToTry) {
               const { error } = await sb.from(table).delete().not('id', 'is', null);
               if (!error) {
                 deleted = true;
@@ -931,7 +933,7 @@ document.addEventListener("click",function(event){
               alert('تم حذف سجل العمليات بنجاح.');
               location.reload();
             } else {
-              alert('تعذر الحذف: يرجى تفعيل صلاحية الحذف في لوحة تحكم Supabase أولاً.');
+              alert('تم منع الحذف من قاعدة البيانات. يرجى تشغيل كود الصلاحية في Supabase SQL Editor.');
             }
           } catch (e) {
             alert('حدث خطأ أثناء الحذف.');
@@ -944,6 +946,7 @@ document.addEventListener("click",function(event){
     }, 500);
   });
 </script>
+
 
 <!-- بداية كود تفعيل الإدارات في لوحة الأدمن -->
 <script>
