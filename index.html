@@ -939,6 +939,93 @@ document.addEventListener("click",function(event){
     }, 600);
   });
 </script>
+<!-- بداية كود تفعيل الإدارات في لوحة الأدمن -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  // قائمة الإدارات الـ 20 الخاصة بشركة مصر للطيران للخدمات الجوية
+  const departmentsList = [
+    "الإدارة العامة للتموين",
+    "الإدارة العامة للجودة",
+    "الإدارة العامة للتخطيط",
+    "الإدارة العامة للمشتريات",
+    "الإدارة العامة للمخازن",
+    "الإدارة العامة للإنتاج",
+    "الإدارة العامة للأمن",
+    "الإدارة العامة للموارد البشرية",
+    "الإدارة العامة للشؤون القانونية",
+    "الإدارة العامة للشؤون المالية",
+    "إدارة السلامة والصحة المهنية",
+    "الإدارة العامة للخدمات الفندقية",
+    "إدارة العلاقات العامة",
+    "إدارة نظم المعلومات",
+    "إدارة البحوث والتطوير",
+    "إدارة التسويق والتعاقدات",
+    "الإدارة العامة لمكتب رئيس مجلس الإدارة",
+    "الإدارة العامة للصيانة",
+    "قطاع التشغيل",
+    "قطاع الخدمات"
+  ];
+
+  function injectDepartmentsUI() {
+    // البحث عن زر "حفظ صلاحيات البيع" لتحديد مكان الكارت بدقة
+    const buttons = Array.from(document.querySelectorAll("button"));
+    const saveBtn = buttons.find(btn => btn.textContent.includes("حفظ صلاحيات البيع"));
+
+    if (!saveBtn || document.getElementById("auto-departments-container")) return;
+
+    // إنشاء حاوية مربعات الاختيار
+    const container = document.createElement("div");
+    container.id = "auto-departments-container";
+    container.style.cssText = "display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin: 15px 0; text-align: right; direction: rtl;";
+
+    // استرجاع الإدارات المحفوظة مسبقاً (أو تحديد الكل افتراضياً)
+    const savedDepts = JSON.parse(localStorage.getItem("allowedSalesDepartments")) || departmentsList;
+
+    // إضافة زر "تحديد / إلغاء تحديد الكل"
+    const selectAllWrapper = document.createElement("div");
+    selectAllWrapper.style.cssText = "grid-column: 1 / -1; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0; margin-bottom: 5px;";
+    selectAllWrapper.innerHTML = `
+      <label style="cursor: pointer; font-weight: bold; color: #0f4c81; display: flex; align-items: center; gap: 8px;">
+        <input type="checkbox" id="toggle-all-depts" ${savedDepts.length === departmentsList.length ? "checked" : ""} style="width: 18px; height: 18px;">
+        <span>تحديد / إلغاء تحديد جميع الإدارات</span>
+      </label>
+    `;
+    container.appendChild(selectAllWrapper);
+
+    // إنشاء مربع اختيار لكل إدارة
+    departmentsList.forEach(dept => {
+      const isChecked = savedDepts.includes(dept);
+      const label = document.createElement("label");
+      label.style.cssText = "display: flex; align-items: center; gap: 8px; background: #f8fafc; padding: 8px 12px; border-radius: 8px; border: 1px solid #e2e8f0; cursor: pointer; font-size: 14px;";
+      label.innerHTML = `
+        <input type="checkbox" class="dept-sales-checkbox" value="${dept}" ${isChecked ? "checked" : ""} style="width: 16px; height: 16px;">
+        <span>${dept}</span>
+      `;
+      container.appendChild(label);
+    });
+
+    // إدراج القائمة قبل زر الحفظ مباشرة
+    saveBtn.parentNode.insertBefore(container, saveBtn);
+
+    // تفعيل زر تحديد الكل
+    document.getElementById("toggle-all-depts").addEventListener("change", function (e) {
+      document.querySelectorAll(".dept-sales-checkbox").forEach(cb => cb.checked = e.target.checked);
+    });
+
+    // حفظ الاختيارات عند الضغط على زر "حفظ صلاحيات البيع"
+    saveBtn.addEventListener("click", function () {
+      const selected = Array.from(document.querySelectorAll(".dept-sales-checkbox:checked")).map(cb => cb.value);
+      localStorage.setItem("allowedSalesDepartments", JSON.stringify(selected));
+    });
+  }
+
+  // تشغيل الدالة ومراقبة الصفحة في حال كانت لوحة الأدمن تفتح ديناميكياً
+  injectDepartmentsUI();
+  const observer = new MutationObserver(injectDepartmentsUI);
+  observer.observe(document.body, { childList: true, subtree: true });
+});
+</script>
+<!-- نهاية كود تفعيل الإدارات -->
 
 </body>
 </html>
