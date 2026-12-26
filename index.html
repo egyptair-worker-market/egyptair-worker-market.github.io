@@ -780,7 +780,7 @@ document.addEventListener("click",function(event){
   });
 </script>
 <script>
-  // دالة فتح نافذة بيانات العامل وتغيير كلمة المرور مباشرة
+  // دالة فتح نافذة بيانات العامل وتغيير كلمة المرور بعد التحقق من القديمة
   async function openWorkerProfileModal() {
     if (typeof currentUser === 'undefined' || !currentUser) return;
 
@@ -796,27 +796,30 @@ document.addEventListener("click",function(event){
     } catch (e) {}
 
     const modalHtml = `
-      <div id="workerProfileModal" style="position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:99999; display:flex; align-items:center; justify-content:center; padding:15px; direction:rtl;">
-        <div style="background:#fff; width:100%; max-width:420px; border-radius:14px; padding:20px; box-shadow:0 10px 30px rgba(0,0,0,0.25); font-family:inherit;">
-          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #eee; padding-bottom:10px; margin-bottom:15px;">
-            <h3 style="margin:0; color:#003366;">👤 بياناتي وتغيير كلمة السر</h3>
-            <button onclick="document.getElementById('workerProfileModal').remove()" style="background:#eee; border:none; border-radius:8px; padding:5px 10px; cursor:pointer; font-weight:bold;">✕</button>
+      <div id="workerProfileModal" style="position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:99999; display:flex; align-items:center; justify-content:center; padding:12px; direction:rtl; overflow-y:auto;">
+        <div style="background:#fff; width:96%; max-width:540px; border-radius:18px; padding:26px; box-shadow:0 12px 35px rgba(0,0,0,0.3); font-family:inherit; margin:auto;">
+          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #f1f5f9; padding-bottom:14px; margin-bottom:20px;">
+            <h2 style="margin:0; color:#003366; font-size:21px;">👤 بياناتي وتغيير كلمة السر</h2>
+            <button onclick="document.getElementById('workerProfileModal').remove()" style="background:#f1f5f9; border:none; border-radius:10px; padding:8px 14px; cursor:pointer; font-weight:bold; font-size:16px;">✕</button>
           </div>
 
-          <div style="background:#f8fafc; padding:12px; border-radius:10px; border:1px solid #e2e8f0; margin-bottom:18px; font-size:14px; line-height:1.8;">
+          <div style="background:#f8fafc; padding:16px; border-radius:12px; border:1px solid #e2e8f0; margin-bottom:22px; font-size:16px; line-height:2;">
             <div><strong>الاسم:</strong> ${profile.full_name || 'غير مسجل'}</div>
             <div><strong>الكود الوظيفي:</strong> ${profile.employee_code || 'غير مسجل'}</div>
             <div><strong>الإدارة / القطاع:</strong> ${profile.department || 'غير مسجل'}</div>
             <div><strong>رقم الهاتف:</strong> ${profile.phone || 'غير مسجل'}</div>
-            <div style="font-size:12px; color:#64748b; margin-top:6px;">* لتعديل البيانات الأساسية يرجى الرجوع للإدارة.</div>
+            <div style="font-size:13px; color:#64748b; margin-top:8px;">* لتعديل البيانات الأساسية يرجى الرجوع للإدارة.</div>
           </div>
 
-          <div style="border-top:1px solid #eee; padding-top:14px;">
-            <label style="display:block; font-weight:bold; margin-bottom:6px; color:#003366;">🔑 تغيير كلمة المرور الجديدة:</label>
-            <input type="password" id="newWorkerPass" placeholder="اكتب كلمة السر الجديدة (6 أحرف على الأقل)" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:10px; box-sizing:border-box;">
-            <input type="password" id="confirmWorkerPass" placeholder="أعد كتابة كلمة السر الجديدة للتأكيد" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:12px; box-sizing:border-box;">
-            <div id="passChangeMsg" style="font-size:13px; margin-bottom:10px; font-weight:bold;"></div>
-            <button id="saveWorkerPassBtn" style="width:100%; background:#003366; color:#fff; border:none; padding:11px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:15px;">حفظ كلمة السر الجديدة</button>
+          <div style="border-top:2px solid #f1f5f9; padding-top:18px;">
+            <label style="display:block; font-weight:bold; margin-bottom:12px; color:#003366; font-size:17px;">🔑 تغيير كلمة المرور:</label>
+            
+            <input type="password" id="oldWorkerPass" placeholder="1. اكتب كلمة السر القديمة أولاً" style="width:100%; padding:13px; border:1px solid #cbd5e1; border-radius:10px; margin-bottom:12px; box-sizing:border-box; font-size:15px;">
+            <input type="password" id="newWorkerPass" placeholder="2. اكتب كلمة السر الجديدة (6 أحرف على الأقل)" style="width:100%; padding:13px; border:1px solid #cbd5e1; border-radius:10px; margin-bottom:12px; box-sizing:border-box; font-size:15px;">
+            <input type="password" id="confirmWorkerPass" placeholder="3. أعد كتابة كلمة السر الجديدة للتأكيد" style="width:100%; padding:13px; border:1px solid #cbd5e1; border-radius:10px; margin-bottom:14px; box-sizing:border-box; font-size:15px;">
+            
+            <div id="passChangeMsg" style="font-size:15px; margin-bottom:14px; font-weight:bold;"></div>
+            <button id="saveWorkerPassBtn" style="width:100%; background:#003366; color:#fff; border:none; padding:14px; border-radius:10px; font-weight:bold; cursor:pointer; font-size:17px;">حفظ كلمة السر الجديدة</button>
           </div>
         </div>
       </div>
@@ -825,32 +828,54 @@ document.addEventListener("click",function(event){
     document.body.insertAdjacentHTML('beforeend', modalHtml);
 
     document.getElementById('saveWorkerPassBtn').onclick = async function() {
+      const oldPass = document.getElementById('oldWorkerPass').value.trim();
       const p1 = document.getElementById('newWorkerPass').value.trim();
       const p2 = document.getElementById('confirmWorkerPass').value.trim();
       const msgBox = document.getElementById('passChangeMsg');
 
+      if (!oldPass) {
+        msgBox.style.color = '#dc2626';
+        msgBox.textContent = '⚠️ يرجى إدخال كلمة السر القديمة أولاً.';
+        return;
+      }
       if (p1.length < 6) {
         msgBox.style.color = '#dc2626';
-        msgBox.textContent = '⚠️ يجب أن تكون كلمة السر 6 أحرف أو أرقام على الأقل.';
+        msgBox.textContent = '⚠️ يجب أن تكون كلمة السر الجديدة 6 أحرف أو أرقام على الأقل.';
         return;
       }
       if (p1 !== p2) {
         msgBox.style.color = '#dc2626';
-        msgBox.textContent = '⚠️ كلمتا السر غير متطابقتين.';
+        msgBox.textContent = '⚠️ كلمتا السر الجديدتان غير متطابقتين.';
         return;
       }
 
       msgBox.style.color = '#003366';
-      msgBox.textContent = 'جاري تحديث كلمة السر...';
+      msgBox.textContent = 'جاري التحقق من كلمة السر القديمة...';
 
       try {
-        const { error } = await sb.auth.updateUser({ password: p1 });
-        if (error) {
+        // 1. التحقق من صحة كلمة السر القديمة عبر تسجيل الدخول بها في الخلفية
+        const { error: verifyError } = await sb.auth.signInWithPassword({
+          email: currentUser.email,
+          password: oldPass
+        });
+
+        if (verifyError) {
           msgBox.style.color = '#dc2626';
-          msgBox.textContent = '❌ تعذر التحديث: ' + error.message;
+          msgBox.textContent = '❌ كلمة السر القديمة غير صحيحة، حاول مرة أخرى.';
+          return;
+        }
+
+        // 2. تحديث كلمة السر الجديدة بعد التأكد من القديمة
+        msgBox.textContent = 'جاري حفظ كلمة السر الجديدة...';
+        const { error: updateError } = await sb.auth.updateUser({ password: p1 });
+
+        if (updateError) {
+          msgBox.style.color = '#dc2626';
+          msgBox.textContent = '❌ تعذر التحديث: ' + updateError.message;
         } else {
           msgBox.style.color = '#16a34a';
-          msgBox.textContent = '✅ تم تغيير كلمة السر بنجاح! استخدمها في تسجيل الدخول القادم.';
+          msgBox.textContent = '✅ تم التحقق وتغيير كلمة السر بنجاح!';
+          document.getElementById('oldWorkerPass').value = '';
           document.getElementById('newWorkerPass').value = '';
           document.getElementById('confirmWorkerPass').value = '';
         }
@@ -861,6 +886,7 @@ document.addEventListener("click",function(event){
     };
   }
 </script>
+
 
 </body>
 </html>
