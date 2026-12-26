@@ -552,6 +552,92 @@ document.addEventListener("click",function(event){
     }
   });
 </script>
+<script>
+  window.addEventListener('DOMContentLoaded', function() {
+    // 1. طلب إذن الإشعارات على هاتف العامل بمجرد لمس الشاشة لأول مرة
+    if ('Notification' in window && Notification.permission === 'default') {
+      document.addEventListener('click', () => {
+        Notification.requestPermission();
+      }, { once: true });
+    }
+
+    // 2. إرسال إشعار للعامل تلقائياً عند تغيير حالة الطلب من لوحة الإدارة
+    if (typeof window.changeStatus === 'function') {
+      const origChangeStatus = window.changeStatus;
+      window.changeStatus = async function(id, status) {
+        await origChangeStatus.apply(this, arguments);
+        try {
+          const order = (window.adminOrdersCache || []).find(o => o.id == id);
+          if (order && order.user_id && typeof sb !== 'undefined') {
+            const statusMessages = {
+              'قيد التجهيز': `طلبك رقم #${id} أصبح الآن قيد التجهيز وجاري العمل عليه.`,
+              'جاهز': `طلبك رقم #${id} جاهز الآن للاستلام!`,
+              'تم التسليم': `تم تسليم طلبك رقم #${id} بنجاح. شكراً لتعاملك مع سوق العاملين.`,
+              'ملغي': `نعتذر، تم إلغاء طلبك رقم #${id}.`
+            };
+            const msg = statusMessages[status] || `تم تحديث حالة طلبك رقم #${id} إلى: ${status}`;
+            await sb.from('notifications').insert({
+              user_id: order.user_id,
+              title: `تحديث حالة الطلب #${id}`,
+              message: msg
+            });
+          }
+        } catch (err) {
+          console.log('Notification insert error:', err);
+        }
+      };
+    }
+
+    // 3. إرسال إشعار تأكيد فوري للعامل بعد إتمام الطلب
+    if (typeof window.placeOrder === 'function') {
+      const origPlaceOrder = window.placeOrder;
+      window.placeOrder = async function() {
+        await origPlaceOrder.apply(this, arguments);
+        try {
+          if (typeof currentUser !== 'undefined' && currentUser && typeof sb !== 'undefined') {
+            await sb.from('notifications').insert({
+              user_id: currentUser.id,
+              title: 'تم استلام طلبك بنجاح ✅',
+              message: 'تم تسجيل طلبك في سوق العاملين وهو الآن قيد المراجعة والتجهيز.'
+            });
+          }
+        } catch (err) {}
+      };
+    }
+
+    // 4. فحص الإشعارات الجديدة كل 15 ثانية وإظهار تنبيه على شاشة الهاتف
+    let lastNotifId = localStorage.getItem('lastSeenNotifId') || null;
+    setInterval(async () => {
+      if (typeof currentUser === 'undefined' || !currentUser || typeof sb === 'undefined') return;
+      const { data } = await sb.from('notifications')
+        .select('*')
+        .eq('user_id', currentUser.id)
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      if (data && data.length > 0) {
+        const latest = data[0];
+        if (lastNotifId && String(latest.id) !== String(lastNotifId)) {
+          // إظهار إشعار على الهاتف
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification(latest.title || 'سوق العاملين', {
+              body: latest.message,
+              icon: 'icon.png'
+            });
+          }
+          // تمييز زر الإشعارات بلون ملفت داخل الموقع
+          const notifBtn = document.querySelector('[onclick*="showNotifications"]');
+          if (notifBtn) {
+            notifBtn.style.backgroundColor = '#d97706';
+            notifBtn.style.color = '#ffffff';
+          }
+        }
+        lastNotifId = latest.id;
+        localStorage.setItem('lastSeenNotifId', latest.id);
+      }
+    }, 15000);
+  });
+</script>
 
 </body>
 </html>
