@@ -498,16 +498,9 @@ document.addEventListener("click",function(event){
   });
 </script>
 <script>
-  // مسح أي ذاكرة قديمة كانت تسبب فتح السلة بالخطأ
-  if (sessionStorage.getItem('lastNavVal')) {
-    sessionStorage.removeItem('lastNavVal');
-    sessionStorage.removeItem('lastNavType');
-  }
-
-  // 1. ربط دوال الموقع الأصلية مباشرة لتسجيل الصفحة الحالية بدقة
   window.addEventListener('DOMContentLoaded', function() {
-    const funcs = ['showShop', 'showCart', 'showOrders', 'showNotifications'];
-    funcs.forEach(fn => {
+    // 1. تسجيل أي صفحة أو تبويب يتم فتحه (سواء للمستخدم أو للأدمن)
+    ['showShop', 'showCart', 'showOrders', 'showNotifications'].forEach(fn => {
       if (typeof window[fn] === 'function') {
         const orig = window[fn];
         window[fn] = function() {
@@ -525,24 +518,37 @@ document.addEventListener("click",function(event){
       };
     }
 
-    // 2. استعادة الصفحة المحفوظة فور انتهاء تحميل البيانات
+    // 2. استعادة الصفحة وتثبيتها حتى ينتهي السيرفر من التحميل بالكامل
     const saved = sessionStorage.getItem('exactPage');
     if (saved && saved !== 'showShop') {
-      let tries = 0;
+      let userTouched = false;
+      document.addEventListener('pointerdown', () => { userTouched = true; }, { once: true });
+
+      let activeTime = 0;
       const timer = setInterval(() => {
-        tries++;
-        const shopVisible = document.getElementById('shop') && !document.getElementById('shop').classList.contains('hidden');
-        if (shopVisible) {
-          if (saved.startsWith('admin:')) {
-            const v = saved.split(':')[1];
-            if (typeof adminView === 'function') adminView(v);
-          } else if (typeof window[saved] === 'function') {
+        if (userTouched) {
+          clearInterval(timer);
+          return;
+        }
+
+        const isAdminSaved = saved.startsWith('admin:');
+        const adminBox = document.getElementById('admin');
+        const shopBox = document.getElementById('shop');
+        const ready = isAdminSaved
+          ? (adminBox && !adminBox.classList.contains('hidden'))
+          : (shopBox && !shopBox.classList.contains('hidden'));
+
+        if (ready) {
+          if (isAdminSaved && typeof window.adminView === 'function') {
+            window.adminView(saved.split(':')[1]);
+          } else if (!isAdminSaved && typeof window[saved] === 'function') {
             window[saved]();
           }
-          clearInterval(timer);
+          activeTime += 300;
+          // الاستمرار في التثبيت لمدة 3 ثوانٍ بعد التحميل لمنع رجوع الصفحة للرئيسية
+          if (activeTime >= 3000) clearInterval(timer);
         }
-        if (tries > 25) clearInterval(timer);
-      }, 200);
+      }, 300);
     }
   });
 </script>
