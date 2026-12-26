@@ -498,30 +498,48 @@ document.addEventListener("click",function(event){
   });
 </script>
 <script>
-  // 1. حفظ آخر صفحة أو زر تم الضغط عليه
+  // 1. حفظ آخر تبويب تم فتحه وتجاهل الضغطات الآلية
   document.addEventListener('click', function(e) {
-    const btn = e.target.closest('button, a');
-    if (btn && btn.getAttribute('onclick')) {
-      const action = btn.getAttribute('onclick');
-      // حفظ أوامر التنقل فقط (وتجاهل أزرار الحذف والتعديل وتسجيل الخروج)
-      if (action.includes('show') || action.includes('adminView')) {
-        sessionStorage.setItem('lastActivePage', action);
-      }
+    if (!e.isTrusted) return; // تجاهل الضغطات البرمجية التلقائية
+    const btn = e.target.closest('button, a, [role="button"]');
+    if (!btn) return;
+    
+    const action = btn.getAttribute('onclick') || '';
+    const text = btn.innerText.trim();
+    
+    // حفظ أزرار التنقل الرئيسية فقط
+    if (action.includes('show') || action.includes('adminView') || text.includes('المنتجات') || text.includes('الطلبات') || text.includes('المخزون') || text.includes('السلة') || text.includes('تفعيل') || text.includes('السجل')) {
+      sessionStorage.setItem('lastNavType', action ? 'onclick' : 'text');
+      sessionStorage.setItem('lastNavVal', action || text);
     }
   });
 
-  // 2. استعادة الصفحة المفتوحة تلقائياً بعد عمل Refresh
+  // 2. تثبيت الصفحة المفتوحة ومنع الموقع من إرجاعك للوحة التحكم بعد اكتمال التحميل
   window.addEventListener('load', function() {
-    const savedAction = sessionStorage.getItem('lastActivePage');
-    if (savedAction) {
-      // الانتظار نصف ثانية للتأكد من اكتمال تسجيل الدخول وتحميل البيانات
-      setTimeout(function() {
-        const targetBtn = document.querySelector(`[onclick="${savedAction}"]`);
-        if (targetBtn && targetBtn.offsetParent !== null) {
-          targetBtn.click();
-        }
-      }, 600);
-    }
+    const navType = sessionStorage.getItem('lastNavType');
+    const navVal = sessionStorage.getItem('lastNavVal');
+    if (!navType || !navVal) return;
+
+    let elapsed = 0;
+    const lockInterval = setInterval(function() {
+      elapsed += 300;
+      let targetBtn = null;
+
+      if (navType === 'onclick') {
+        targetBtn = document.querySelector(`[onclick="${navVal}"]`);
+      } else {
+        const allBtns = Array.from(document.querySelectorAll('button, a, [role="button"]'));
+        targetBtn = allBtns.find(b => b.innerText.trim() === navVal && b.offsetParent !== null);
+      }
+
+      // الضغط على التبويب المحفوظ إذا كان ظاهراً ولم يكن مفعّلاً حالياً
+      if (targetBtn && targetBtn.offsetParent !== null && !targetBtn.classList.contains('active')) {
+        targetBtn.click();
+      }
+
+      // إيقاف المراقبة بعد 6 ثوانٍ لضمان استقرار الصفحة تماماً
+      if (elapsed >= 6000) clearInterval(lockInterval);
+    }, 300);
   });
 </script>
 </body>
