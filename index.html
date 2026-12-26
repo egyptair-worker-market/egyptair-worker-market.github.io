@@ -497,5 +497,32 @@ document.addEventListener("click",function(event){
     }
   });
 </script>
+<script>
+  // 1. حفظ آخر صفحة أو زر تم الضغط عليه
+  document.addEventListener('click', function(e) {
+    const btn = e.target.closest('button, a');
+    if (btn && btn.getAttribute('onclick')) {
+      const action = btn.getAttribute('onclick');
+      // حفظ أوامر التنقل فقط (وتجاهل أزرار الحذف والتعديل وتسجيل الخروج)
+      if (action.includes('show') || action.includes('adminView')) {
+        sessionStorage.setItem('lastActivePage', action);
+      }
+    }
+  });
+
+  // 2. استعادة الصفحة المفتوحة تلقائياً بعد عمل Refresh
+  window.addEventListener('load', function() {
+    const savedAction = sessionStorage.getItem('lastActivePage');
+    if (savedAction) {
+      // الانتظار نصف ثانية للتأكد من اكتمال تسجيل الدخول وتحميل البيانات
+      setTimeout(function() {
+        const targetBtn = document.querySelector(`[onclick="${savedAction}"]`);
+        if (targetBtn && targetBtn.offsetParent !== null) {
+          targetBtn.click();
+        }
+      }, 600);
+    }
+  });
+</script>
 </body>
 </html>
