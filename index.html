@@ -499,7 +499,7 @@ document.addEventListener("click",function(event){
 </script>
 <script>
 (function() {
-  // 1. تسجيل القسم الفعلي الذي فتحته (سواء في الأدمن أو العاملين)
+  // 1. تسجيل اسم القسم الحقيقي فور فتحه
   document.addEventListener('click', function(e) {
     if (!e.isTrusted) return;
     const btn = e.target.closest('button, a');
@@ -508,21 +508,24 @@ document.addEventListener("click",function(event){
     const txt = btn.innerText.trim();
 
     if (act.includes('show') || act.includes('adminView') || ['الطلبات', 'المنتجات والمخزون', 'تعديل إدارات العاملين', 'السجل', 'الرئيسية', 'طلباتي', 'الإشعارات', 'السلة'].includes(txt)) {
-      sessionStorage.setItem('lockedViewAct', act);
-      sessionStorage.setItem('lockedViewTxt', txt);
+      sessionStorage.setItem('finalLockAct', act);
+      sessionStorage.setItem('finalLockTxt', txt);
     }
   });
 
-  // 2. عند عمل Refresh: ننتظر اكتمال تحميل السيرفر ثم نستدعي دالة القسم مباشرة بدون ضغطات عشوائية
+  // 2. استعادة القسم بعد انتهاء كود الموقع الأصلي من بناء الصفحة بالكامل
   window.addEventListener('load', function() {
-    const act = sessionStorage.getItem('lockedViewAct') || '';
-    const txt = sessionStorage.getItem('lockedViewTxt') || '';
+    const act = sessionStorage.getItem('finalLockAct') || '';
+    const txt = sessionStorage.getItem('finalLockTxt') || '';
 
-    // إذا كنت في الرئيسية أصلاً فلا نفعل شيئاً
+    // إذا كنت في الرئيسية أصلاً فلا تفعل شيئاً
     if ((!act && !txt) || txt === 'الرئيسية' || act.includes('showShop')) return;
 
-    // دالة لتنفيذ الانتقال النظيف
-    function applySavedView() {
+    function openTargetCleanly() {
+      // إخفاء المتجر تماماً لضمان عدم ظهوره تحت الصفحة
+      const shopEl = document.getElementById('shop');
+      if (shopEl) shopEl.classList.add('hidden');
+
       if (act.includes('showOrders') || txt === 'طلباتي') {
         if (typeof showOrders === 'function') showOrders();
       } else if (act.includes('showCart') || txt === 'السلة') {
@@ -533,31 +536,31 @@ document.addEventListener("click",function(event){
         const m = act.match(/adminView\(['"]([^'"]+)['"]\)/);
         if (m && typeof adminView === 'function') adminView(m[1]);
       } else {
-        // للأزرار التي تعتمد على النص في لوحة الإدارة
-        const map = {
+        const adminMap = {
           'الطلبات': 'orders',
           'المنتجات والمخزون': 'products',
           'تعديل إدارات العاملين': 'departments',
           'السجل': 'logs'
         };
-        if (map[txt] && typeof adminView === 'function') {
-          adminView(map[txt]);
+        if (adminMap[txt] && typeof adminView === 'function') {
+          adminView(adminMap[txt]);
         }
       }
     }
 
-    // الانتظار حتى يختفي التحميل ويظهر الموقع ثم تطبيق القسم فوراً
-    let checks = 0;
-    const waitReady = setInterval(() => {
-      checks++;
-      const shopReady = document.getElementById('shop') && !document.getElementById('shop').classList.contains('hidden');
-      const adminReady = document.getElementById('admin') && !document.getElementById('admin').classList.contains('hidden');
+    // الانتظار حتى ينتهي السيرفر من تحميل البيانات ثم الفتح النظيف
+    let tries = 0;
+    const checkTimer = setInterval(() => {
+      tries++;
+      const isReady = (document.getElementById('shop') && !document.getElementById('shop').classList.contains('hidden')) ||
+                      (document.getElementById('admin') && !document.getElementById('admin').classList.contains('hidden'));
 
-      if (shopReady || adminReady) {
-        clearInterval(waitReady);
-        applySavedView();
+      if (isReady) {
+        clearInterval(checkTimer);
+        // مهلة قصيرة جداً 250ms للتأكد من انتهاء آخر سطر في دالة التحميل الأصلية
+        setTimeout(openTargetCleanly, 250);
       }
-      if (checks > 25) clearInterval(waitReady);
+      if (tries > 30) clearInterval(checkTimer);
     }, 200);
   });
 })();
