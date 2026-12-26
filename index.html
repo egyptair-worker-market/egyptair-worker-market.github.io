@@ -1026,6 +1026,41 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 <!-- نهاية كود تفعيل الإدارات -->
+<!-- بداية كود تصحيح وحدة البيع (كيس نصف كيلو) لكسر الشيدر والجاتوه -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  // قائمة المنتجات التي تباع بوحدة كيس نصف كيلو
+  const halfKiloProducts = ["كسر الجبنة الشيدر", "كسر الجاتوه", "كسر جبنة شيدر", "كسر جاتوه"];
+
+  function fixOrderUnits() {
+    // البحث عن عناصر الطلبات أو السلة التي تحتوي على أسماء هذه المنتجات
+    const allElements = document.querySelectorAll("div, li, tr, p, span");
+
+    allElements.forEach(el => {
+      // نتأكد أن العنصر يحتوي على اسم المنتج ولا يحتوي على عناصر كثيرة متداخلة
+      if (el.children.length <= 4) {
+        const text = el.textContent;
+        const isHalfKiloItem = halfKiloProducts.some(name => text.includes(name));
+
+        if (isHalfKiloItem && text.includes("كيلو") && !text.includes("نصف كيلو")) {
+          // استبدال كلمة "كيلو" بـ "كيس (نصف كيلو)" في النصوص الفرعية بدقة
+          el.querySelectorAll("*").forEach(child => {
+            if (child.children.length === 0 && child.textContent.includes("كيلو") && !child.textContent.includes("نصف كيلو")) {
+              child.textContent = child.textContent.replace(/كيلو/g, "كيس (نصف كيلو)");
+            }
+          });
+        }
+      }
+    });
+  }
+
+  // تشغيل الفحص باستمرار عند تحديث الطلبات أو فتح السلة
+  fixOrderUnits();
+  const unitObserver = new MutationObserver(fixOrderUnits);
+  unitObserver.observe(document.body, { childList: true, subtree: true });
+});
+</script>
+<!-- نهاية كود تصحيح وحدة البيع -->
 
 </body>
 </html>
