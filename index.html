@@ -501,8 +501,17 @@ document.addEventListener("click",function(event){
   });
 </script>
 <script>
+<script>
+(function() {
+  // 1. إخفاء شاشة الدخول لثانيتين وقت الريفرش عشان ما تظهرش وتختفي
+  const st = document.createElement('style');
+  st.id = 'hideAuthTemp';
+  st.textContent = '#auth, .auth-card { opacity: 0 !important; }';
+  document.head.appendChild(st);
+  setTimeout(() => { const el = document.getElementById('hideAuthTemp'); if (el) el.remove(); }, 2000);
+
   window.addEventListener('DOMContentLoaded', function() {
-    // 1. تسجيل أي صفحة أو تبويب يتم فتحه (سواء للمستخدم أو للأدمن)
+    // 2. حفظ أي صفحة أو تبويب (سواء للعاملين أو الأدمن)
     ['showShop', 'showCart', 'showOrders', 'showNotifications'].forEach(fn => {
       if (typeof window[fn] === 'function') {
         const orig = window[fn];
@@ -521,40 +530,41 @@ document.addEventListener("click",function(event){
       };
     }
 
-    // 2. استعادة الصفحة وتثبيتها حتى ينتهي السيرفر من التحميل بالكامل
+    // التقاط تبويبات الأدمن زي السجل وتعديل الإدارات
+    document.addEventListener('click', function(e) {
+      if (!e.isTrusted) return;
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const act = btn.getAttribute('data-action') || btn.getAttribute('onclick') || '';
+      const m = act.match(/adminView\(['"]([^'"]+)['"]\)/);
+      if (m) sessionStorage.setItem('exactPage', 'admin:' + m[1]);
+    });
+
+    // 3. فتح الصفحة المحفوظة مرة واحدة فقط بدون تكرار أو رعشة
     const saved = sessionStorage.getItem('exactPage');
     if (saved && saved !== 'showShop') {
-      let userTouched = false;
-      document.addEventListener('pointerdown', () => { userTouched = true; }, { once: true });
-
-      let activeTime = 0;
+      let done = false;
+      let count = 0;
       const timer = setInterval(() => {
-        if (userTouched) {
+        count++;
+        if (done || count > 25) { clearInterval(timer); return; }
+
+        const isAdmin = saved.startsWith('admin:');
+        const box = document.getElementById(isAdmin ? 'admin' : 'shop');
+        if (box && !box.classList.contains('hidden')) {
+          done = true;
           clearInterval(timer);
-          return;
+          setTimeout(() => {
+            if (isAdmin && typeof window.adminView === 'function') window.adminView(saved.split(':')[1]);
+            else if (!isAdmin && typeof window[saved] === 'function') window[saved]();
+          }, 200);
         }
-
-        const isAdminSaved = saved.startsWith('admin:');
-        const adminBox = document.getElementById('admin');
-        const shopBox = document.getElementById('shop');
-        const ready = isAdminSaved
-          ? (adminBox && !adminBox.classList.contains('hidden'))
-          : (shopBox && !shopBox.classList.contains('hidden'));
-
-        if (ready) {
-          if (isAdminSaved && typeof window.adminView === 'function') {
-            window.adminView(saved.split(':')[1]);
-          } else if (!isAdminSaved && typeof window[saved] === 'function') {
-            window[saved]();
-          }
-          activeTime += 300;
-          // الاستمرار في التثبيت لمدة 3 ثوانٍ بعد التحميل لمنع رجوع الصفحة للرئيسية
-          if (activeTime >= 3000) clearInterval(timer);
-        }
-      }, 300);
+      }, 200);
     }
   });
+})();
 </script>
+
 <script>
   window.addEventListener('DOMContentLoaded', function() {
     // 1. طلب إذن الإشعارات فوراً عند لمس الشاشة
