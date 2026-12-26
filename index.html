@@ -498,40 +498,48 @@ document.addEventListener("click",function(event){
   });
 </script>
 <script>
-  // 1. منع ظهور الرسالة الحمراء (الإدارة: غير محددة) أثناء تحميل البيانات
+  // 1. إخفاء الرسالة الحمراء المؤقتة أثناء التحميل
   const hideWarn = document.createElement('style');
   hideWarn.id = 'hideDeptWarnTemp';
   hideWarn.textContent = '#departmentSaleLock, .error { display: none !important; }';
   document.head.appendChild(hideWarn);
   setTimeout(() => { const el = document.getElementById('hideDeptWarnTemp'); if (el) el.remove(); }, 2500);
 
-  // 2. حفظ الصفحة أو التبويب الحالي (في الأدمن أو العاملين)
+  // 2. حفظ أي زرار أو تبويب تدوس عليه في صفحة الأدمن أو العامل
   document.addEventListener('click', function(e) {
     if (!e.isTrusted) return;
-    const btn = e.target.closest('button');
+    const btn = e.target.closest('button, a');
     if (!btn) return;
     const act = btn.getAttribute('data-action') || btn.getAttribute('onclick') || '';
-    if (act.includes('adminView') || act.includes('show')) {
-      sessionStorage.setItem('stayHere', act);
+    const txt = btn.innerText.trim();
+    if (act.includes('adminView') || act.includes('show') || ['الطلبات', 'المنتجات والمخزون', 'تعديل إدارات العاملين', 'السجل', 'الرئيسية', 'طلباتي', 'الإشعارات', 'السلة'].includes(txt)) {
+      sessionStorage.setItem('savedPageAct', act);
+      sessionStorage.setItem('savedPageTxt', txt);
     }
   });
 
-  // 3. فتح الصفحة المحفوظة فور جاهزية البيانات عشان ما يطلعش بره
+  // 3. الرجوع لنفس الصفحة فوراً بعد الريفرش في الأدمن أو العامل
   window.addEventListener('DOMContentLoaded', function() {
-    const saved = sessionStorage.getItem('stayHere');
-    if (!saved || saved.includes('showShop')) return;
+    const act = sessionStorage.getItem('savedPageAct');
+    const txt = sessionStorage.getItem('savedPageTxt');
+    if (!act && !txt) return;
+    if (txt === 'الرئيسية' || act.includes('showShop')) return;
 
     let done = false;
     let tries = 0;
     const timer = setInterval(() => {
       tries++;
-      if (done || tries > 30) { clearInterval(timer); return; }
+      if (done || tries > 35) { clearInterval(timer); return; }
 
-      const isAdmin = saved.includes('adminView');
+      const isAdmin = (act && act.includes('adminView')) || ['الطلبات', 'المنتجات والمخزون', 'تعديل إدارات العاملين', 'السجل'].includes(txt);
       const box = document.getElementById(isAdmin ? 'admin' : 'shop');
+
       if (box && !box.classList.contains('hidden')) {
-        const target = document.querySelector(`[data-action="${saved}"], [onclick="${saved}"]`);
-        if (target) {
+        let target = act ? document.querySelector(`[data-action="${act}"], [onclick="${act}"]`) : null;
+        if (!target && txt) {
+          target = Array.from(document.querySelectorAll('button, a')).find(b => b.offsetParent !== null && b.innerText.trim() === txt);
+        }
+        if (target && target.offsetParent !== null) {
           done = true;
           clearInterval(timer);
           setTimeout(() => target.click(), 150);
@@ -540,7 +548,6 @@ document.addEventListener("click",function(event){
     }, 200);
   });
 </script>
-
 
 <script>
   window.addEventListener('DOMContentLoaded', function() {
