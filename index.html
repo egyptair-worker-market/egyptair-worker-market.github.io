@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/lucide@latest"></script>
 <button id="installAppBtn" style="display: none; background-color: #003366; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-size: 16px; cursor: pointer; margin: 10px auto; font-weight: bold;">
-  📲 تثبيت التطبيق على هاتفك
+   تثبيت التطبيق على هاتفك
 </button>
 <title>سوق العاملين | مصر للطيران</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -101,7 +101,7 @@ img:not(.brand-logo){display:none!important}
 
 <section id="shop" class="hidden">
   <div class="card">
-    <div class="topnav"><button class="secondary" data-action="showOrders()"><span class="ui-icon" aria-hidden="true"><i data-lucide="package"></i></span> طلباتي</button><button class="secondary" data-action="showNotifications()"><span class="ui-icon" aria-hidden="true"><i data-lucide="bell"></i></span> الإشعارات</button><button class="primary" data-action="showCart()"><span class="ui-icon" aria-hidden="true"><i data-lucide="shopping-cart"></i></span> السلة <span id="cartCount" class="cart-count">0</span></button><button class="secondary" onclick="openWorkerProfileModal()">👤 حسابي</button>
+    <div class="topnav"><button class="secondary" data-action="showOrders()"><span class="ui-icon" aria-hidden="true"><i data-lucide="package"></i></span> طلباتي</button><button class="secondary" data-action="showNotifications()"><span class="ui-icon" aria-hidden="true"><i data-lucide="bell"></i></span> الإشعارات</button><button class="primary" data-action="showCart()"><span class="ui-icon" aria-hidden="true"><i data-lucide="shopping-cart"></i></span> السلة <span id="cartCount" class="cart-count">0</span></button><button class="secondary" onclick="openWorkerProfileModal()"> حسابي</button>
 </div>
     <div id="workerSummary"></div>
   </div>
@@ -799,8 +799,8 @@ document.addEventListener("click",function(event){
       <div id="workerProfileModal" style="position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:99999; display:flex; align-items:center; justify-content:center; padding:12px; direction:rtl; overflow-y:auto;">
         <div style="background:#fff; width:96%; max-width:540px; border-radius:18px; padding:26px; box-shadow:0 12px 35px rgba(0,0,0,0.3); font-family:inherit; margin:auto;">
           <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #f1f5f9; padding-bottom:14px; margin-bottom:20px;">
-            <h2 style="margin:0; color:#003366; font-size:21px;">👤 بياناتي وتغيير كلمة السر</h2>
-            <button onclick="document.getElementById('workerProfileModal').remove()" style="background:#f1f5f9; border:none; border-radius:10px; padding:8px 14px; cursor:pointer; font-weight:bold; font-size:16px;">✕</button>
+            <h2 style="margin:0; color:#003366; font-size:21px;">بياناتي وتغيير كلمة السر</h2>
+            <button onclick="document.getElementById('workerProfileModal').remove()" style="background:#f1f5f9; border:none; border-radius:10px; padding:8px 14px; cursor:pointer; font-weight:bold; font-size:16px;">إغلاق</button>
           </div>
 
           <div style="background:#f8fafc; padding:16px; border-radius:12px; border:1px solid #e2e8f0; margin-bottom:22px; font-size:16px; line-height:2;">
@@ -812,7 +812,7 @@ document.addEventListener("click",function(event){
           </div>
 
           <div style="border-top:2px solid #f1f5f9; padding-top:18px;">
-            <label style="display:block; font-weight:bold; margin-bottom:12px; color:#003366; font-size:17px;">🔑 تغيير كلمة المرور:</label>
+            <label style="display:block; font-weight:bold; margin-bottom:12px; color:#003366; font-size:17px;">تغيير كلمة المرور:</label>
             
             <input type="password" id="oldWorkerPass" placeholder="1. اكتب كلمة السر القديمة أولاً" style="width:100%; padding:13px; border:1px solid #cbd5e1; border-radius:10px; margin-bottom:12px; box-sizing:border-box; font-size:15px;">
             <input type="password" id="newWorkerPass" placeholder="2. اكتب كلمة السر الجديدة (6 أحرف على الأقل)" style="width:100%; padding:13px; border:1px solid #cbd5e1; border-radius:10px; margin-bottom:12px; box-sizing:border-box; font-size:15px;">
@@ -835,17 +835,17 @@ document.addEventListener("click",function(event){
 
       if (!oldPass) {
         msgBox.style.color = '#dc2626';
-        msgBox.textContent = '⚠️ يرجى إدخال كلمة السر القديمة أولاً.';
+        msgBox.textContent = 'يرجى إدخال كلمة السر القديمة أولاً.';
         return;
       }
       if (p1.length < 6) {
         msgBox.style.color = '#dc2626';
-        msgBox.textContent = '⚠️ يجب أن تكون كلمة السر الجديدة 6 أحرف أو أرقام على الأقل.';
+        msgBox.textContent = 'يجب أن تكون كلمة السر الجديدة 6 أحرف أو أرقام على الأقل.';
         return;
       }
       if (p1 !== p2) {
         msgBox.style.color = '#dc2626';
-        msgBox.textContent = '⚠️ كلمتا السر الجديدتان غير متطابقتين.';
+        msgBox.textContent = 'كلمتا السر الجديدتان غير متطابقتين.';
         return;
       }
 
@@ -853,7 +853,6 @@ document.addEventListener("click",function(event){
       msgBox.textContent = 'جاري التحقق من كلمة السر القديمة...';
 
       try {
-        // 1. التحقق من صحة كلمة السر القديمة عبر تسجيل الدخول بها في الخلفية
         const { error: verifyError } = await sb.auth.signInWithPassword({
           email: currentUser.email,
           password: oldPass
@@ -861,32 +860,30 @@ document.addEventListener("click",function(event){
 
         if (verifyError) {
           msgBox.style.color = '#dc2626';
-          msgBox.textContent = '❌ كلمة السر القديمة غير صحيحة، حاول مرة أخرى.';
+          msgBox.textContent = 'كلمة السر القديمة غير صحيحة، حاول مرة أخرى.';
           return;
         }
 
-        // 2. تحديث كلمة السر الجديدة بعد التأكد من القديمة
         msgBox.textContent = 'جاري حفظ كلمة السر الجديدة...';
         const { error: updateError } = await sb.auth.updateUser({ password: p1 });
 
         if (updateError) {
           msgBox.style.color = '#dc2626';
-          msgBox.textContent = '❌ تعذر التحديث: ' + updateError.message;
+          msgBox.textContent = 'تعذر التحديث: ' + updateError.message;
         } else {
           msgBox.style.color = '#16a34a';
-          msgBox.textContent = '✅ تم التحقق وتغيير كلمة السر بنجاح!';
+          msgBox.textContent = 'تم التحقق وتغيير كلمة السر بنجاح.';
           document.getElementById('oldWorkerPass').value = '';
           document.getElementById('newWorkerPass').value = '';
           document.getElementById('confirmWorkerPass').value = '';
         }
       } catch (err) {
         msgBox.style.color = '#dc2626';
-        msgBox.textContent = '❌ حدث خطأ غير متوقع، حاول مرة أخرى.';
+        msgBox.textContent = 'حدث خطأ غير متوقع، حاول مرة أخرى.';
       }
     };
   }
 </script>
-
-
+  
 </body>
 </html>
