@@ -1172,56 +1172,158 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    // 4. أدوات الإدارة الاحترافية (البحث بالكود الوظيفي + تصدير Excel + تنبيه انخفاض المخزون)
+        // 4. أدوات الإدارة الاحترافية (نتيجة التاريخ + تصدير Excel لطلبات اليوم المحدد + تنبيه المخزون)
     function enhanceAdminTools() {
       const adminBox = document.getElementById('admin');
       if (!adminBox || adminBox.classList.contains('hidden')) return;
 
-      // أ) البحث وتصدير Excel في قسم الطلبات
+      // أ) نتيجة التاريخ وتصدير Excel في قسم الطلبات
       const ordersContainer = document.getElementById('adminOrders');
-      if (ordersContainer && ordersContainer.offsetParent !== null && !document.getElementById('adminOrdersToolbar')) {
+      if (ordersContainer && ordersContainer.offsetParent !== null && !document.getElementById('adminDateFilterBar')) {
+        // تاريخ اليوم بصيغة YYYY-MM-DD للنتيجة
+        const todayStr = new Date().toLocaleDateString('en-CA');
+
         const toolbar = document.createElement('div');
-        toolbar.id = 'adminOrdersToolbar';
-        toolbar.style.cssText = 'display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px; align-items:center;';
+        toolbar.id = 'adminDateFilterBar';
+        toolbar.style.cssText = 'display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px; align-items:center; background:#f8fafc; padding:12px; border-radius:10px; border:1px solid #cbd5e1;';
         toolbar.innerHTML = `
-          <input type="text" id="adminOrderSearchInput" placeholder="بحث بالكود الوظيفي أو الاسم أو رقم الطلب..."
-            style="flex:1; min-width:200px; padding:10px 12px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:14px;">
-          <button id="exportOrdersExcelBtn" style="background:#15803d; color:#fff; border:none; padding:10px 16px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:14px;">تصدير الطلبات Excel</button>
+          <label for="adminOrderDatePicker" style="font-weight:bold; color:#003366; font-size:14px;">اختر اليوم:</label>
+          <input type="date" id="adminOrderDatePicker" value="${todayStr}"
+            style="padding:8px 12px; border:1.5px solid #94a3b8; border-radius:8px; font-size:14px; background:#fff; color:#0f172a;">
+          <button type="button" id="showAllDatesBtn" style="background:#475569; color:#fff; border:none; padding:9px 14px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:13px;">عرض كل الأيام</button>
+          <button type="button" id="exportDayOrdersExcelBtn" style="background:#15803d; color:#fff; border:none; padding:9px 16px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:14px; margin-right:auto;">تصدير طلبات اليوم Excel</button>
         `;
         ordersContainer.parentNode.insertBefore(toolbar, ordersContainer);
 
-        // تفعيل البحث الفوري في الطلبات
-        document.getElementById('adminOrderSearchInput').addEventListener('input', function(e) {
-          const term = e.target.value.trim().toLowerCase();
-          Array.from(ordersContainer.children).forEach(item => {
-            item.style.display = item.innerText.toLowerCase().includes(term) ? '' : 'none';
-          });
-        });
+        const dateInput = document.getElementById('adminOrderDatePicker');
+        const exportBtn = document.getElementById('exportDayOrdersExcelBtn');
+        const showAllBtn = document.getElementById('showAllDatesBtn');
 
-        // تفعيل التصدير إلى ملف CSV يفتح مباشرة في Excel بالعربية
-        document.getElementById('exportOrdersExcelBtn').onclick = function() {
-          const orders = window.adminOrdersCache || [];
-          if (!orders.length) {
-            alert('لا توجد طلبات متاحة للتصدير حالياً.');
+        // دالة لتصفية الطلبات المعروضة في الصفحة حسب التاريخ المختار من النتيجة
+        function filterDisplayedOrdersByDate(selectedDate) {
+          if (!selectedDate) {
+            Array.from(ordersContainer.children).forEach(el => el.style.display = '');
+            exportBtn.textContent = 'تصدير كل الطلبات Excel';
             return;
           }
-          let csv = '\uFEFFرقم الطلب,اسم العامل,الكود الوظيفي,الإدارة,الحالة,الإجمالي,تاريخ الطلب\n';
-          orders.forEach(o => {
-            const p = o.profiles || {};
-            const name = (p.full_name || o.worker_name || '').replace(/,/g, ' ');
-            const code = (p.employee_code || o.employee_code || '').replace(/,/g, ' ');
-            const dept = (p.department || o.department || '').replace(/,/g, ' ');
-            const status = (o.status || '').replace(/,/g, ' ');
-            const total = o.total_price || o.total || 0;
-            const date = o.created_at ? new Date(o.created_at).toLocaleDateString('ar-EG') : '';
-            csv += `${o.id},${name},${code},${dept},${status},${total},${date}\n`;
+          const [y, m, d] = selectedDate.split('-');
+          const mNum = parseInt(m, 10);
+          const dNum = parseInt(d, 10);
+          // صيغ التاريخ المحتملة في العرض (إنجليزي وعربي)
+          const patterns = [
+            `${y}-${m}-${d}`,
+            `${d}/${m}/${y}`,
+            `${dNum}/${mNum}/${y}`,
+            `${mNum}/${dNum}/${y}`
+          ];
+          const toArabicDigits = s => s.replace(/\d/g, digit => '٠١٢٣٤٥٦٧٨٩'[digit]);
+          const arPatterns = patterns.map(toArabicDigits);
+          const allPatterns = [...patterns, ...arPatterns];
+
+          Array.from(ordersContainer.children).forEach(card => {
+            const txt = card.innerText;
+            const match = allPatterns.some(p => txt.includes(p));
+            card.style.display = match ? '' : 'none';
           });
-          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-          const link = document.createElement('a');
-          link.href = URL.createObjectURL(blob);
-          link.download = `طلبات_سوق_العاملين_${new Date().toISOString().slice(0,10)}.csv`;
-          link.click();
-        };
+          exportBtn.textContent = `تصدير طلبات (${dNum}/${mNum}/${y}) Excel`;
+        }
+
+        // تصفية تلقائية عند تغيير التاريخ من النتيجة
+        dateInput.addEventListener('change', function() {
+          filterDisplayedOrdersByDate(this.value);
+        });
+
+        // زر لإظهار كل الأيام مرة أخرى
+        showAllBtn.addEventListener('click', function() {
+          dateInput.value = '';
+          filterDisplayedOrdersByDate('');
+        });
+
+        // تصدير الطلبات إلى Excel مباشرة من قاعدة بيانات Supabase حسب اليوم المختار
+        exportBtn.addEventListener('click', async function() {
+          if (typeof sb === 'undefined') {
+            alert('تعذر الاتصال بقاعدة البيانات.');
+            return;
+          }
+          const origText = this.textContent;
+          this.disabled = true;
+          this.textContent = 'جاري تجهيز ملف الإكسيل...';
+
+          try {
+            const selectedDate = dateInput.value; // بصيغة YYYY-MM-DD
+            let query = sb.from('orders').select('*').order('created_at', { ascending: false });
+
+            if (selectedDate) {
+              // تحديد بداية ونهاية اليوم المختار بتوقيت مصر (+02:00)
+              const startOfDay = `${selectedDate}T00:00:00+02:00`;
+              const endOfDay = `${selectedDate}T23:59:59+02:00`;
+              query = query.gte('created_at', startOfDay).lte('created_at', endOfDay);
+            }
+
+            const { data: orders, error } = await query;
+            if (error) throw error;
+
+            if (!orders || orders.length === 0) {
+              alert(selectedDate ? `لا توجد طلبات مسجلة في يوم ${selectedDate}.` : 'لا توجد طلبات مسجلة.');
+              this.disabled = false;
+              this.textContent = origText;
+              return;
+            }
+
+            // جلب بيانات العاملين والأصناف المطلوبة لربطها بالملف
+            const [{ data: profiles }, { data: items }, { data: products }] = await Promise.all([
+              sb.from('profiles').select('*'),
+              sb.from('order_items').select('*').in('order_id', orders.map(o => o.id)),
+              sb.from('products').select('id, name, unit')
+            ]);
+
+            const profileMap = {};
+            (profiles || []).forEach(p => { profileMap[p.id] = p; });
+
+            const prodMap = {};
+            (products || []).forEach(pr => { prodMap[pr.id] = pr; });
+
+            const itemsByOrder = {};
+            (items || []).forEach(it => {
+              if (!itemsByOrder[it.order_id]) itemsByOrder[it.order_id] = [];
+              const pr = prodMap[it.product_id] || {};
+              const pName = it.product_name || pr.name || `منتج #${it.product_id}`;
+              const qty = it.quantity || it.qty || 1;
+              itemsByOrder[it.order_id].push(`${pName} (${qty})`);
+            });
+
+            // بناء ملف CSV متوافق 100% مع Excel باللغة العربية
+            let csv = '\uFEFFرقم الطلب,التاريخ والوقت,اسم العامل,الكود الوظيفي,الإدارة,الأصناف المطلوبة,إجمالي السعر,حالة الطلب\n';
+
+            orders.forEach(o => {
+              const p = profileMap[o.user_id] || {};
+              const name = (p.full_name || o.worker_name || 'غير مسجل').replace(/,/g, ' ');
+              const code = (p.employee_code || o.employee_code || '').replace(/,/g, ' ');
+              const dept = (p.department || o.department || '').replace(/,/g, ' ');
+              const orderItemsText = (itemsByOrder[o.id] || []).join(' + ').replace(/,/g, ' ') || 'راجع تفاصيل الطلب';
+              const total = o.total_price || o.total || 0;
+              const status = (o.status || '').replace(/,/g, ' ');
+              const dateFormatted = o.created_at
+                ? new Date(o.created_at).toLocaleString('ar-EG', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(/,/g, ' ')
+                : '';
+
+              csv += `${o.id},"${dateFormatted}","${name}","${code}","${dept}","${orderItemsText}",${total},"${status}"\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            const fileNameDate = selectedDate || 'كل_الأيام';
+            link.download = `طلبات_سوق_العاملين_${fileNameDate}.csv`;
+            link.click();
+
+          } catch (err) {
+            alert('حدث خطأ أثناء استخراج البيانات: ' + (err.message || err));
+          }
+
+          this.disabled = false;
+          this.textContent = origText;
+        });
       }
 
       // ب) تنبيه بصري للمنتجات التي أوشك مخزونها على النفاد (أقل من 10)
@@ -1242,6 +1344,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
       }
     }
+
 
     // تشغيل المراقبة الخفيفة لتفعيل الأدوات تلقائياً عند فتح أي قسم
     setInterval(() => {
