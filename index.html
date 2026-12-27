@@ -1756,29 +1756,7 @@ window.addEventListener('load', function() {
             const cells = [idx + 1, o.id, dStr, pr.full_name || o.worker_name || 'غير مسجل', pr.employee_code || o.employee_code || '', pr.department || o.department || ''].map(esc);
             pList.forEach(p => cells.push((qtyMap[o.id] && qtyMap[o.id][p.id]) ? qtyMap[o.id][p.id] : 0));
             cells.push(pList.length ? `=SUM(${colLet(fCol)}${r}:${colLet(lCol)}${r})` : 0, Number(o.total_price || o.total || 0), esc(o.status || ''));
-            rows.push(cells.join(','));
-          });
 
-          const endR = 1 + orders.length;
-          const totRow = [esc('الإجمالي العام'), '""', '""', '""', '""', '""'];
-          pList.forEach((_, idx) => totRow.push(`=SUM(${colLet(fCol + idx)}2:${colLet(fCol + idx)}${endR})`));
-          totRow.push(`=SUM(${colLet(qCol)}2:${colLet(qCol)}${endR})`, `=SUM(${colLet(mCol)}2:${colLet(mCol)}${endR})`, '""');
-          rows.push(totRow.join(','));
-
-          const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(blob);
-          a.download = `كشف_توريد_البنك_${selDate || 'الكل'}.csv`;
-          a.click();
-        } catch (e) { alert('حدث خطأ: ' + (e.message || e)); }
-        this.disabled = false; this.textContent = orig;
-      });
-    }
-
-    setInterval(() => { removeLowStockAlerts(); lockNonNewOrders(); attachBankExport(); }, 600);
-  });
-})();
-</script>
 <audio id="bgNationalSong" src="egypt.mp3" loop preload="auto"></audio>
 <button id="bgMusicToggle" type="button" style="position:fixed; bottom:16px; left:16px; z-index:99998; background:#003366; color:#fff; border:1.5px solid rgba(255,255,255,0.3); padding:8px 14px; border-radius:25px; font-size:13px; font-weight:bold; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,0.25);">
   تشغيل الصوت
