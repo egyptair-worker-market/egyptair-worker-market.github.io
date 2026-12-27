@@ -1779,6 +1779,44 @@ window.addEventListener('load', function() {
   });
 })();
 </script>
+<audio id="bgNationalSong" src="egypt.mp3" loop preload="auto"></audio>
+<button id="bgMusicToggle" type="button" style="position:fixed; bottom:16px; left:16px; z-index:99998; background:#003366; color:#fff; border:1.5px solid rgba(255,255,255,0.3); padding:8px 14px; border-radius:25px; font-size:13px; font-weight:bold; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,0.25);">
+  تشغيل الصوت
+</button>
+
+<script>
+(function() {
+  const audio = document.getElementById('bgNationalSong');
+  const btn = document.getElementById('bgMusicToggle');
+  if (!audio || !btn) return;
+  audio.volume = 0.35; // مستوى صوت هادئ ومناسب (35%)
+
+  function startAudio() {
+    audio.play().then(() => {
+      btn.textContent = 'كتم الصوت';
+      document.removeEventListener('click', startAudio);
+      document.removeEventListener('touchstart', startAudio);
+    }).catch(() => {});
+  }
+
+  // محاولة التشغيل الفوري، أو مع أول لمسة على الشاشة (بسبب سياسة متصفح Chrome)
+  startAudio();
+  document.addEventListener('click', startAudio);
+  document.addEventListener('touchstart', startAudio);
+
+  // زر للتحكم اليدوي في التشغيل أو الكتم
+  btn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    if (audio.paused) {
+      audio.play();
+      btn.textContent = 'كتم الصوت';
+    } else {
+      audio.pause();
+      btn.textContent = 'تشغيل الصوت';
+    }
+  });
+})();
+</script>
 
 
 </body>
