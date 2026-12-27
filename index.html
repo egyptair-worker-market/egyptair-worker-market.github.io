@@ -1356,6 +1356,127 @@ document.addEventListener("DOMContentLoaded", function () {
 })();
 </script>
 <!-- نهاية حزمة التطوير الاحترافية المتكاملة -->
+<script>
+window.addEventListener('load', function() {
+  setInterval(function() {
+    const oldBtn = document.getElementById('exportDayOrdersExcelBtn');
+    if (!oldBtn || oldBtn.dataset.bankReady) return;
+    oldBtn.dataset.bankReady = '1';
+    oldBtn.textContent = 'تصدير شيت البنك Excel';
+
+    // استبدال وظيفة الزر بالنسخة المحاسبية للبنك
+    const newBtn = oldBtn.cloneNode(true);
+    oldBtn.parentNode.replaceChild(newBtn, oldBtn);
+
+    newBtn.addEventListener('click', async function() {
+      if (typeof sb === 'undefined') return alert('تعذر الاتصال بقاعدة البيانات.');
+      const origText = this.textContent;
+      this.disabled = true;
+      this.textContent = 'جاري تجهيز شيت البنك...';
+
+      try {
+        const selectedDate = document.getElementById('adminOrderDatePicker')?.value || '';
+        let query = sb.from('orders').select('*').order('id', { ascending: true });
+        if (selectedDate) {
+          query = query.gte('created_at', `${selectedDate}T00:00:00+02:00`).lte('created_at', `${selectedDate}T23:59:59+02:00`);
+        }
+
+        const { data: orders, error } = await query;
+        if (error) throw error;
+        if (!orders || !orders.length) {
+          alert(selectedDate ? `لا توجد طلبات مسجلة في يوم ${selectedDate}.` : 'لا توجد طلبات مسجلة.');
+          this.disabled = false;
+          this.textContent = origText;
+          return;
+        }
+
+        const [{ data: allProducts }, { data: profiles }, { data: items }] = await Promise.all([
+          sb.from('products').select('*').order('id', { ascending: true }),
+          sb.from('profiles').select('*'),
+          sb.from('order_items').select('*').in('order_id', orders.map(o => o.id))
+        ]);
+
+        const productsList = allProducts || [];
+        const profileMap = {};
+        (profiles || []).forEach(p => { profileMap[p.id] = p; });
+
+        const orderProductQty = {};
+        (items || []).forEach(it => {
+          if (!orderProductQty[it.order_id]) orderProductQty[it.order_id] = {};
+          const qty = Number(it.quantity || it.qty || 0);
+          orderProductQty[it.order_id][it.product_id] = (orderProductQty[it.order_id][it.product_id] || 0) + qty;
+        });
+
+        function colToLetter(colIndex) {
+          let letter = '', temp = colIndex;
+          while (temp > 0) {
+            let mod = (temp - 1) % 26;
+            letter = String.fromCharCode(65 + mod) + letter;
+            temp = Math.floor((temp - mod) / 26);
+          }
+          return letter;
+        }
+
+        const fixedCols = 6;
+        const firstProdCol = fixedCols + 1;
+        const lastProdCol = fixedCols + productsList.length;
+        const totalQtyCol = lastProdCol + 1;
+        const totalMoneyCol = lastProdCol + 2;
+        const statusCol = lastProdCol + 3;
+
+        const fLetter = colToLetter(firstProdCol);
+        const lLetter = colToLetter(lastProdCol);
+        const qLetter = colToLetter(totalQtyCol);
+        const mLetter = colToLetter(totalMoneyCol);
+
+        let html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://w3.org"><head><meta charset="utf-8"></head><body dir="rtl"><table border="1" style="border-collapse:collapse; text-align:center; font-family:Arial; font-size:12pt;">`;
+        html += `<tr><td colspan="${statusCol}" style="background:#003366; color:#fff; font-weight:bold; font-size:14pt; padding:10px;">كشف توريد مبيعات سوق العاملين - شركة مصر للطيران للخدمات الجوية (${selectedDate || 'جميع الأيام'})</td></tr>`;
+        html += `<tr style="background:#e2e8f0; font-weight:bold;"><th>م</th><th>رقم الطلب</th><th>التاريخ</th><th>اسم العامل</th><th>الكود الوظيفي</th><th>الإدارة</th>`;
+        productsList.forEach(pr => { html += `<th style="background:#dbeafe;">${pr.name}</th>`; });
+        html += `<th style="background:#fef3c7;">إجمالي الكمية</th><th style="background:#dcfce7;">المبلغ (جنيه)</th><th>الحالة</th></tr>`;
+
+        const startRow = 3;
+        orders.forEach((o, idx) => {
+          const r = startRow + idx;
+          const p = profileMap[o.user_id] || {};
+          const name = p.full_name || o.worker_name || 'غير مسجل';
+          const code = p.employee_code || o.employee_code || '';
+          const dept = p.department || o.department || '';
+          const dStr = o.created_at ? new Date(o.created_at).toLocaleDateString('ar-EG') : '';
+          const money = Number(o.total_price || o.total || 0);
+          const st = o.status || '';
+
+          html += `<tr><td>${idx + 1}</td><td>${o.id}</td><td>${dStr}</td><td style="text-align:right;">${name}</td><td>${code}</td><td>${dept}</td>`;
+          productsList.forEach(pr => {
+            const q = (orderProductQty[o.id] && orderProductQty[o.id][pr.id]) ? orderProductQty[o.id][pr.id] : 0;
+            html += `<td style="mso-number-format:'0'; ${q > 0 ? 'font-weight:bold; background:#f0fdf4;' : 'color:#94a3b8;'}">${q}</td>`;
+          });
+          const rowSum = productsList.length > 0 ? `=SUM(${fLetter}${r}:${lLetter}${r})` : '0';
+          html += `<td style="font-weight:bold; background:#fffbeb;" x:fmla="${rowSum}">0</td><td style="font-weight:bold; background:#f0fdf4; mso-number-format:'0.00';">${money}</td><td>${st}</td></tr>`;
+        });
+
+        const endRow = startRow + orders.length - 1;
+        html += `<tr style="background:#f1f5f9; font-weight:bold; font-size:13pt;"><td colspan="6" style="background:#003366; color:#fff;">الإجمالي العام للتوريد</td>`;
+        productsList.forEach((pr, idx) => {
+          const cLet = colToLetter(firstProdCol + idx);
+          html += `<td style="background:#dbeafe;" x:fmla="=SUM(${cLet}${startRow}:${cLet}${endRow})">0</td>`;
+        });
+        html += `<td style="background:#fef3c7;" x:fmla="=SUM(${qLetter}${startRow}:${qLetter}${endRow})">0</td><td style="background:#dcfce7; mso-number-format:'0.00';" x:fmla="=SUM(${mLetter}${startRow}:${mLetter}${endRow})">0</td><td></td></tr></table></body></html>`;
+
+        const blob = new Blob(['\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `كشف_توريد_البنك_${selectedDate || 'الكل'}.xls`;
+        link.click();
+      } catch (err) {
+        alert('حدث خطأ أثناء تجهيز الشيت: ' + (err.message || err));
+      }
+      this.disabled = false;
+      this.textContent = origText;
+    });
+  }, 600);
+});
+</script>
 
 </body>
 </html>
