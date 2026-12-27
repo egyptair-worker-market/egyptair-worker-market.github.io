@@ -1060,6 +1060,170 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>
 <!-- نهاية كود تصحيح وحدة البيع -->
 
+<!-- بداية حزمة التطوير الاحترافية المتكاملة -->
+<script>
+(function() {
+  window.addEventListener('DOMContentLoaded', function() {
+
+    // 1. إضافة زر إظهار/إخفاء كلمة المرور لكل حقول الباسورد في الموقع
+    function enhancePasswordInputs() {
+      document.querySelectorAll('input[type="password"]').forEach(inp => {
+        if (inp.dataset.eyeAdded) return;
+        inp.dataset.eyeAdded = '1';
+        const wrap = document.createElement('div');
+        wrap.style.cssText = 'position:relative; width:100%; display:block;';
+        inp.parentNode.insertBefore(wrap, inp);
+        wrap.appendChild(inp);
+
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.textContent = 'إظهار';
+        toggle.style.cssText = 'position:absolute; left:10px; top:50%; transform:translateY(-50%); background:#f1f5f9; border:1px solid #cbd5e1; color:#334155; font-size:11px; padding:3px 8px; border-radius:6px; cursor:pointer; font-weight:bold;';
+        toggle.onclick = function() {
+          if (inp.type === 'password') {
+            inp.type = 'text';
+            toggle.textContent = 'إخفاء';
+          } else {
+            inp.type = 'password';
+            toggle.textContent = 'إظهار';
+          }
+        };
+        wrap.appendChild(toggle);
+      });
+    }
+
+    // 2. شريط بحث سريع أعلى المنتجات في واجهة العاملين
+    function injectShopSearch() {
+      const productsGrid = document.getElementById('products');
+      if (!productsGrid || document.getElementById('workerProductSearch')) return;
+
+      const searchBox = document.createElement('div');
+      searchBox.style.cssText = 'margin-bottom:14px; width:100%;';
+      searchBox.innerHTML = `
+        <input type="text" id="workerProductSearch" placeholder="ابحث عن منتج بالاسم..."
+          style="width:100%; padding:12px 14px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:15px; box-sizing:border-box; background:#fff; color:#0f172a;">
+      `;
+      productsGrid.parentNode.insertBefore(searchBox, productsGrid);
+
+      document.getElementById('workerProductSearch').addEventListener('input', function(e) {
+        const q = e.target.value.trim().toLowerCase();
+        Array.from(productsGrid.children).forEach(card => {
+          const text = card.innerText.toLowerCase();
+          card.style.display = text.includes(q) ? '' : 'none';
+        });
+      });
+    }
+
+    // 3. بطاقة إيصال رقمي أنيق تظهر للعامل بعد إتمام الطلب بنجاح
+    if (typeof window.placeOrder === 'function') {
+      const origPlaceOrder = window.placeOrder;
+      window.placeOrder = async function() {
+        const cartSnapshot = document.getElementById('cart') ? document.getElementById('cart').innerText : '';
+        await origPlaceOrder.apply(this, arguments);
+        setTimeout(() => {
+          const now = new Date();
+          const timeStr = now.toLocaleDateString('ar-EG') + ' - ' + now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+          const receipt = document.createElement('div');
+          receipt.id = 'orderReceiptModal';
+          receipt.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:99999; display:flex; align-items:center; justify-content:center; padding:15px; direction:rtl;';
+          receipt.innerHTML = `
+            <div style="background:#fff; width:95%; max-width:420px; border-radius:16px; padding:24px; text-align:center; box-shadow:0 12px 30px rgba(0,0,0,0.3); border-top:6px solid #16a34a;">
+              <h2 style="margin:0 0 8px; color:#16a34a; font-size:20px;">تم تسجيل طلبك بنجاح</h2>
+              <p style="margin:0 0 16px; color:#475569; font-size:14px;">يرجى الاحتفاظ بلقطة شاشة لهذا الإيصال عند الاستلام</p>
+              <div style="background:#f8fafc; border:1px dashed #94a3b8; border-radius:10px; padding:14px; text-align:right; font-size:14px; line-height:1.9; margin-bottom:18px;">
+                <div><strong>توقيت الطلب:</strong> ${timeStr}</div>
+                <div><strong>حالة الطلب:</strong> قيد المراجعة والتجهيز</div>
+                <div><strong>المتابعة:</strong> سيصلك إشعار فور جاهزية الطلب للاستلام</div>
+              </div>
+              <button onclick="document.getElementById('orderReceiptModal').remove()" style="width:100%; background:#003366; color:#fff; border:none; padding:12px; border-radius:10px; font-weight:bold; font-size:16px; cursor:pointer;">تم</button>
+            </div>
+          `;
+          document.body.appendChild(receipt);
+        }, 600);
+      };
+    }
+
+    // 4. أدوات الإدارة الاحترافية (البحث بالكود الوظيفي + تصدير Excel + تنبيه انخفاض المخزون)
+    function enhanceAdminTools() {
+      const adminBox = document.getElementById('admin');
+      if (!adminBox || adminBox.classList.contains('hidden')) return;
+
+      // أ) البحث وتصدير Excel في قسم الطلبات
+      const ordersContainer = document.getElementById('adminOrders');
+      if (ordersContainer && ordersContainer.offsetParent !== null && !document.getElementById('adminOrdersToolbar')) {
+        const toolbar = document.createElement('div');
+        toolbar.id = 'adminOrdersToolbar';
+        toolbar.style.cssText = 'display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px; align-items:center;';
+        toolbar.innerHTML = `
+          <input type="text" id="adminOrderSearchInput" placeholder="بحث بالكود الوظيفي أو الاسم أو رقم الطلب..."
+            style="flex:1; min-width:200px; padding:10px 12px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:14px;">
+          <button id="exportOrdersExcelBtn" style="background:#15803d; color:#fff; border:none; padding:10px 16px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:14px;">تصدير الطلبات Excel</button>
+        `;
+        ordersContainer.parentNode.insertBefore(toolbar, ordersContainer);
+
+        // تفعيل البحث الفوري في الطلبات
+        document.getElementById('adminOrderSearchInput').addEventListener('input', function(e) {
+          const term = e.target.value.trim().toLowerCase();
+          Array.from(ordersContainer.children).forEach(item => {
+            item.style.display = item.innerText.toLowerCase().includes(term) ? '' : 'none';
+          });
+        });
+
+        // تفعيل التصدير إلى ملف CSV يفتح مباشرة في Excel بالعربية
+        document.getElementById('exportOrdersExcelBtn').onclick = function() {
+          const orders = window.adminOrdersCache || [];
+          if (!orders.length) {
+            alert('لا توجد طلبات متاحة للتصدير حالياً.');
+            return;
+          }
+          let csv = '\uFEFFرقم الطلب,اسم العامل,الكود الوظيفي,الإدارة,الحالة,الإجمالي,تاريخ الطلب\n';
+          orders.forEach(o => {
+            const p = o.profiles || {};
+            const name = (p.full_name || o.worker_name || '').replace(/,/g, ' ');
+            const code = (p.employee_code || o.employee_code || '').replace(/,/g, ' ');
+            const dept = (p.department || o.department || '').replace(/,/g, ' ');
+            const status = (o.status || '').replace(/,/g, ' ');
+            const total = o.total_price || o.total || 0;
+            const date = o.created_at ? new Date(o.created_at).toLocaleDateString('ar-EG') : '';
+            csv += `${o.id},${name},${code},${dept},${status},${total},${date}\n`;
+          });
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          const link = document.createElement('a');
+          link.href = URL.createObjectURL(blob);
+          link.download = `طلبات_سوق_العاملين_${new Date().toISOString().slice(0,10)}.csv`;
+          link.click();
+        };
+      }
+
+      // ب) تنبيه بصري للمنتجات التي أوشك مخزونها على النفاد (أقل من 10)
+      const adminProductsBox = document.getElementById('adminProducts');
+      if (adminProductsBox && adminProductsBox.offsetParent !== null) {
+        Array.from(adminProductsBox.children).forEach(card => {
+          if (card.dataset.stockChecked) return;
+          const stockMatch = card.innerText.match(/المخزون\s*[:：]?\s*(\d+)/);
+          if (stockMatch && parseInt(stockMatch[1], 10) < 10) {
+            card.dataset.stockChecked = '1';
+            card.style.border = '2px solid #f59e0b';
+            card.style.backgroundColor = '#fffbeb';
+            const badge = document.createElement('div');
+            badge.style.cssText = 'display:inline-block; background:#d97706; color:#fff; font-size:12px; font-weight:bold; padding:3px 10px; border-radius:6px; margin-bottom:8px;';
+            badge.textContent = 'تنبيه: المخزون منخفض (أقل من 10)';
+            card.prepend(badge);
+          }
+        });
+      }
+    }
+
+    // تشغيل المراقبة الخفيفة لتفعيل الأدوات تلقائياً عند فتح أي قسم
+    setInterval(() => {
+      enhancePasswordInputs();
+      injectShopSearch();
+      enhanceAdminTools();
+    }, 800);
+  });
+})();
+</script>
+<!-- نهاية حزمة التطوير الاحترافية المتكاملة -->
 
 </body>
 </html>
