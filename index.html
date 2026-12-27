@@ -1114,34 +1114,63 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     }
 
-    // 3. بطاقة إيصال رقمي أنيق تظهر للعامل بعد إتمام الطلب بنجاح
+        // 3. بطاقة إيصال رقمي أنيق تظهر للعامل بعد إتمام الطلب بنجاح (شاملة الأصناف والسعر ورقم الطلب)
     if (typeof window.placeOrder === 'function') {
       const origPlaceOrder = window.placeOrder;
       window.placeOrder = async function() {
-        const cartSnapshot = document.getElementById('cart') ? document.getElementById('cart').innerText : '';
+        // التقاط أسماء الأصناف والكميات والسعر من السلة قبل تفريغها
+        let itemsList = [];
+        let totalAmount = '';
+        const cartEl = document.getElementById('cart');
+        if (cartEl) {
+          const lines = cartEl.innerText.split('\n').map(l => l.trim()).filter(Boolean);
+          lines.forEach(line => {
+            if (line.includes('الإجمالي')) totalAmount = line;
+            else if (!['سلة الطلب', 'تأكيد الطلب', 'العودة للمتجر', 'حذف', 'إفراغ السلة'].some(skip => line.includes(skip)) && line.length > 2) {
+              itemsList.push(line);
+            }
+          });
+        }
+
         await origPlaceOrder.apply(this, arguments);
+
         setTimeout(() => {
+          // التقاط رقم الطلب من رسالة النجاح الخضراء في الخلفية (مثل: رقم #38)
+          let orderNum = '';
+          const bodyMatch = document.body.innerText.match(/رقم\s*#?(\d+)/);
+          if (bodyMatch) orderNum = '#' + bodyMatch[1];
+
           const now = new Date();
           const timeStr = now.toLocaleDateString('ar-EG') + ' - ' + now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+          const itemsHtml = itemsList.length
+            ? `<div style="margin-top:8px; padding-top:8px; border-top:1px dashed #cbd5e1;"><strong>تفاصيل الطلب:</strong><ul style="margin:6px 0; padding-right:18px; color:#1e293b;">${itemsList.map(i => `<li>${i}</li>`).join('')}</ul></div>`
+            : '';
+          const totalHtml = totalAmount
+            ? `<div style="margin-top:8px; padding-top:8px; border-top:1px dashed #cbd5e1; color:#003366; font-size:16px;"><strong>${totalAmount}</strong></div>`
+            : '';
+
           const receipt = document.createElement('div');
           receipt.id = 'orderReceiptModal';
-          receipt.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:99999; display:flex; align-items:center; justify-content:center; padding:15px; direction:rtl;';
+          receipt.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:99999; display:flex; align-items:center; justify-content:center; padding:15px; direction:rtl; overflow-y:auto;';
           receipt.innerHTML = `
-            <div style="background:#fff; width:95%; max-width:420px; border-radius:16px; padding:24px; text-align:center; box-shadow:0 12px 30px rgba(0,0,0,0.3); border-top:6px solid #16a34a;">
-              <h2 style="margin:0 0 8px; color:#16a34a; font-size:20px;">تم تسجيل طلبك بنجاح</h2>
-              <p style="margin:0 0 16px; color:#475569; font-size:14px;">يرجى الاحتفاظ بلقطة شاشة لهذا الإيصال عند الاستلام</p>
-              <div style="background:#f8fafc; border:1px dashed #94a3b8; border-radius:10px; padding:14px; text-align:right; font-size:14px; line-height:1.9; margin-bottom:18px;">
+            <div style="background:#fff; width:95%; max-width:440px; border-radius:16px; padding:24px; text-align:center; box-shadow:0 12px 30px rgba(0,0,0,0.3); border-top:6px solid #16a34a; margin:auto;">
+              <h2 style="margin:0 0 6px; color:#16a34a; font-size:20px;">تم تسجيل طلبك بنجاح ${orderNum}</h2>
+              <p style="margin:0 0 14px; color:#475569; font-size:13.5px;">يرجى الاحتفاظ بلقطة شاشة لهذا الإيصال عند الاستلام</p>
+              <div style="background:#f8fafc; border:1px dashed #94a3b8; border-radius:10px; padding:14px; text-align:right; font-size:14px; line-height:1.8; margin-bottom:18px;">
+                ${orderNum ? `<div><strong>رقم الطلب:</strong> ${orderNum}</div>` : ''}
                 <div><strong>توقيت الطلب:</strong> ${timeStr}</div>
                 <div><strong>حالة الطلب:</strong> قيد المراجعة والتجهيز</div>
-                <div><strong>المتابعة:</strong> سيصلك إشعار فور جاهزية الطلب للاستلام</div>
+                ${itemsHtml}
+                ${totalHtml}
               </div>
               <button onclick="document.getElementById('orderReceiptModal').remove()" style="width:100%; background:#003366; color:#fff; border:none; padding:12px; border-radius:10px; font-weight:bold; font-size:16px; cursor:pointer;">تم</button>
             </div>
           `;
           document.body.appendChild(receipt);
-        }, 600);
+        }, 700);
       };
     }
+
 
     // 4. أدوات الإدارة الاحترافية (البحث بالكود الوظيفي + تصدير Excel + تنبيه انخفاض المخزون)
     function enhanceAdminTools() {
