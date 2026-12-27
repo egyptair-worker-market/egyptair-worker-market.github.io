@@ -1341,26 +1341,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
       }
 
-      // ب) تنبيه بصري للمنتجات التي أوشك مخزونها على النفاد (أقل من 10)
-      const adminProductsBox = document.getElementById('adminProducts');
-      if (adminProductsBox && adminProductsBox.offsetParent !== null) {
-        Array.from(adminProductsBox.children).forEach(card => {
-          if (card.dataset.stockChecked) return;
-          const stockMatch = card.innerText.match(/المخزون\s*[:：]?\s*(\d+)/);
-          if (stockMatch && parseInt(stockMatch[1], 10) < 10) {
-            card.dataset.stockChecked = '1';
-            card.style.border = '2px solid #f59e0b';
-            card.style.backgroundColor = '#fffbeb';
-            const badge = document.createElement('div');
-            badge.style.cssText = 'display:inline-block; background:#d97706; color:#fff; font-size:12px; font-weight:bold; padding:3px 10px; border-radius:6px; margin-bottom:8px;';
-            badge.textContent = 'تنبيه: المخزون منخفض (أقل من 10)';
-            card.prepend(badge);
-          }
-        });
-      }
-    }
-
-
     // تشغيل المراقبة الخفيفة لتفعيل الأدوات تلقائياً عند فتح أي قسم
     setInterval(() => {
       enhancePasswordInputs();
