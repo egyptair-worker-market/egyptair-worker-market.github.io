@@ -499,7 +499,7 @@ document.addEventListener("click",function(event){
 </script>
 <script>
 (function() {
-  // 1. تسجيل اسم القسم الحقيقي فور فتحه
+  // 1. تسجيل القسم الحالي عند الضغط على أي زر
   document.addEventListener('click', function(e) {
     if (!e.isTrusted) return;
     const btn = e.target.closest('button, a');
@@ -508,24 +508,19 @@ document.addEventListener("click",function(event){
     const txt = btn.innerText.trim();
 
     if (act.includes('show') || act.includes('adminView') || ['الطلبات', 'المنتجات والمخزون', 'تعديل إدارات العاملين', 'السجل', 'الرئيسية', 'طلباتي', 'الإشعارات', 'السلة'].includes(txt)) {
-      sessionStorage.setItem('finalLockAct', act);
-      sessionStorage.setItem('finalLockTxt', txt);
+      sessionStorage.setItem('safePageAct', act);
+      sessionStorage.setItem('safePageTxt', txt);
     }
   });
 
-  // 2. استعادة القسم بعد انتهاء كود الموقع الأصلي من بناء الصفحة بالكامل
+  // 2. استعادة القسم بأمان دون إخفاء الشاشة
   window.addEventListener('load', function() {
-    const act = sessionStorage.getItem('finalLockAct') || '';
-    const txt = sessionStorage.getItem('finalLockTxt') || '';
+    const act = sessionStorage.getItem('safePageAct') || '';
+    const txt = sessionStorage.getItem('safePageTxt') || '';
 
-    // إذا كنت في الرئيسية أصلاً فلا تفعل شيئاً
     if ((!act && !txt) || txt === 'الرئيسية' || act.includes('showShop')) return;
 
-    function openTargetCleanly() {
-      // إخفاء المتجر تماماً لضمان عدم ظهوره تحت الصفحة
-      const shopEl = document.getElementById('shop');
-      if (shopEl) shopEl.classList.add('hidden');
-
+    function restoreSafely() {
       if (act.includes('showOrders') || txt === 'طلباتي') {
         if (typeof showOrders === 'function') showOrders();
       } else if (act.includes('showCart') || txt === 'السلة') {
@@ -548,19 +543,17 @@ document.addEventListener("click",function(event){
       }
     }
 
-    // الانتظار حتى ينتهي السيرفر من تحميل البيانات ثم الفتح النظيف
     let tries = 0;
-    const checkTimer = setInterval(() => {
+    const timer = setInterval(() => {
       tries++;
-      const isReady = (document.getElementById('shop') && !document.getElementById('shop').classList.contains('hidden')) ||
-                      (document.getElementById('admin') && !document.getElementById('admin').classList.contains('hidden'));
+      const shopVisible = document.getElementById('shop') && !document.getElementById('shop').classList.contains('hidden');
+      const adminVisible = document.getElementById('admin') && !document.getElementById('admin').classList.contains('hidden');
 
-      if (isReady) {
-        clearInterval(checkTimer);
-        // مهلة قصيرة جداً 250ms للتأكد من انتهاء آخر سطر في دالة التحميل الأصلية
-        setTimeout(openTargetCleanly, 250);
+      if (shopVisible || adminVisible) {
+        clearInterval(timer);
+        setTimeout(restoreSafely, 300);
       }
-      if (tries > 30) clearInterval(checkTimer);
+      if (tries > 30) clearInterval(timer);
     }, 200);
   });
 })();
