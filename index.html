@@ -1628,74 +1628,178 @@ window.addEventListener('load', function() {
             return letter;
           }
 
-          const cleanCell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+<script>
+(function() {
+  window.addEventListener('load', function() {
 
-          // بناء رؤوس الأعمدة
-          const headers = ['م', 'رقم الطلب', 'التاريخ', 'اسم العامل', 'الكود الوظيفي', 'الإدارة'];
-          productsList.forEach(pr => headers.push(pr.name));
-          headers.push('إجمالي الكمية', 'المبلغ (جنيه)', 'الحالة');
-
-          const rows = [headers.map(cleanCell).join(',')];
-
-          const firstProdCol = 7;
-          const lastProdCol = 6 + productsList.length;
-          const totalQtyCol = lastProdCol + 1;
-          const totalMoneyCol = lastProdCol + 2;
-
-          const fLet = colToLetter(firstProdCol);
-          const lLet = colToLetter(lastProdCol);
-          const qLet = colToLetter(totalQtyCol);
-          const mLet = colToLetter(totalMoneyCol);
-
-          const startRow = 2;
-          orders.forEach((o, idx) => {
-            const r = startRow + idx;
-            const p = profileMap[o.user_id] || {};
-            const name = p.full_name || o.worker_name || 'غير مسجل';
-            const code = p.employee_code || o.employee_code || '';
-            const dept = p.department || o.department || '';
-            const dStr = o.created_at ? new Date(o.created_at).toLocaleDateString('ar-EG') : '';
-            const money = Number(o.total_price || o.total || 0);
-            const st = o.status || '';
-
-            const rowCells = [idx + 1, o.id, dStr, name, code, dept].map(cleanCell);
-            productsList.forEach(pr => {
-              const q = (orderProductQty[o.id] && orderProductQty[o.id][pr.id]) ? orderProductQty[o.id][pr.id] : 0;
-              rowCells.push(q);
-            });
-            const rowSumFormula = productsList.length > 0 ? `=SUM(${fLet}${r}:${lLet}${r})` : 0;
-            rowCells.push(rowSumFormula, money, cleanCell(st));
-            rows.push(rowCells.join(','));
-          });
-
-          // صف الإجمالي العام بدوال =SUM()
-          const endRow = startRow + orders.length - 1;
-          const totalRow = [cleanCell('الإجمالي العام'), '""', '""', '""', '""', '""'];
-          productsList.forEach((pr, idx) => {
-            const cLet = colToLetter(firstProdCol + idx);
-            totalRow.push(`=SUM(${cLet}${startRow}:${cLet}${endRow})`);
-          });
-          totalRow.push(`=SUM(${qLet}${startRow}:${qLet}${endRow})`, `=SUM(${mLet}${startRow}:${mLet}${endRow})`, '""');
-          rows.push(totalRow.join(','));
-
-          const csvContent = '\uFEFF' + rows.join('\r\n');
-          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-          const link = document.createElement('a');
-          link.href = URL.createObjectURL(blob);
-          link.download = `كشف_توريد_البنك_${selectedDate || 'الكل'}.csv`;
-          link.click();
-        } catch (err) {
-          alert('حدث خطأ أثناء تجهيز الملف: ' + (err.message || err));
+    // 1. إزالة تنبيه انخفاض المخزون
+    function removeLowStockAlerts() {
+      const box = document.getElementById('adminProducts');
+      if (!box) return;
+      Array.from(box.children).forEach(card => {
+        if (card.style.border && card.style.border.includes('245, 158, 11')) {
+          card.style.border = '';
+          card.style.backgroundColor = '';
         }
-
-        this.disabled = false;
-        this.textContent = origText;
+        card.querySelectorAll('div').forEach(d => {
+          if (d.textContent && d.textContent.includes('تنبيه: المخزون منخفض')) d.remove();
+        });
       });
-    }, 700);
+    }
+
+    // 2. قفل التعديل والإلغاء للعامل بمجرد تحويل الطلب إلى "قيد التجهيز" أو ما بعدها
+    function lockNonNewOrders() {
+      const box = document.getElementById('orders');
+      if (!box || box.classList.contains('hidden')) return;
+      Array.from(box.children).forEach(card => {
+        const txt = card.innerText || '';
+        if (['قيد التجهيز', 'جاهز', 'تم التسليم', 'ملغي'].some(s => txt.includes(s))) {
+          card.querySelectorAll('button').forEach(b => {
+            if (['تعديل', 'إلغاء', 'حذف'].some(w => b.innerText.includes(w))) b.remove();
+          });
+          if (!card.dataset.lockedNote && txt.includes('قيد التجهيز')) {
+            card.dataset.lockedNote = '1';
+            const note = document.createElement('div');
+            note.style.cssText = 'font-size:12.5px; color:#b45309; background:#fffbeb; border:1px solid #fde68a; padding:6px 10px; border-radius:6px; margin-top:8px; font-weight:bold;';
+            note.textContent = 'الطلب قيد التجهيز حالياً ولا يمكن تعديله أو إلغاؤه.';
+            card.appendChild(note);
+          }
+        }
+      });
+    }
+
+    // 3. إشعارات صوتية ومنبثقة للأدمن (طلب جديد / تعديل / إلغاء)
+    function playDing() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(1046.5, ctx.currentTime);
+        gain.gain.setValueAtTime(0.25, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.6);
+      } catch (e) {}
+    }
+
+    async function notifyAdmin(title, msg, color) {
+      playDing();
+      if ('Notification' in window && Notification.permission === 'granted' && 'serviceWorker' in navigator) {
+        try {
+          const reg = await navigator.serviceWorker.ready;
+          reg.showNotification(title, { body: msg, icon: 'icon.png', vibrate: [300, 100, 300] });
+        } catch (e) {}
+      }
+      const el = document.createElement('div');
+      el.style.cssText = `position:fixed; top:15px; left:50%; transform:translateX(-50%); background:#0f172a; color:#fff; padding:15px 20px; border-radius:12px; box-shadow:0 8px 25px rgba(0,0,0,0.35); z-index:99999; width:92%; max-width:420px; text-align:right; border-right:6px solid ${color}; cursor:pointer;`;
+      el.innerHTML = `<div style="font-weight:bold; color:${color}; margin-bottom:4px;">${title}</div><div style="font-size:14px;">${msg} — اضغط للعرض</div>`;
+      el.onclick = () => { el.remove(); if (typeof adminView === 'function') adminView('orders'); };
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 10000);
+    }
+
+    let snap = null;
+    setInterval(async function() {
+      const adminBox = document.getElementById('admin');
+      if (!adminBox || typeof sb === 'undefined') return;
+      const isAdmin = !adminBox.classList.contains('hidden') || (document.getElementById('account')?.innerText || '').includes('الإدارة');
+      if (!isAdmin) return;
+
+      try {
+        const { data } = await sb.from('orders').select('id, status, total_price, user_id, updated_at').order('id', { ascending: false }).limit(30);
+        if (!data) return;
+        if (!snap) {
+          snap = {};
+          data.forEach(o => { snap[o.id] = { st: o.status, tot: o.total_price, upd: o.updated_at }; });
+          return;
+        }
+        for (const o of data) {
+          const p = snap[o.id];
+          if (!p || (p.st !== 'ملغي' && o.status === 'ملغي') || (o.status === 'جديد' && (Number(p.tot) !== Number(o.total_price) || (o.updated_at && p.upd !== o.updated_at)))) {
+            let who = `طلب #${o.id}`;
+            if (o.user_id) {
+              const { data: pr } = await sb.from('profiles').select('full_name, employee_code').eq('id', o.user_id).single();
+              if (pr) who = `${pr.full_name || ''} (${pr.employee_code || ''})`;
+            }
+            if (!p) await notifyAdmin(`طلب جديد مسجل #${o.id}`, `من: ${who} — الإجمالي: ${o.total_price || 0} جنيه`, '#4ade80');
+            else if (o.status === 'ملغي') await notifyAdmin(`تم إلغاء الطلب #${o.id}`, `قام العامل ${who} بإلغاء طلبه`, '#f87171');
+            else await notifyAdmin(`تم تعديل الطلب #${o.id}`, `قام العامل ${who} بتعديل طلبه — الإجمالي: ${o.total_price || 0} جنيه`, '#fbbf24');
+          }
+          snap[o.id] = { st: o.status, tot: o.total_price, upd: o.updated_at };
+        }
+      } catch (e) {}
+    }, 6000);
+
+    // 4. تصدير شيت البنك CSV قياسي يفتح على الموبايل والكمبيوتر بدون رسالة تلف
+    function attachBankExport() {
+      const btn = document.getElementById('exportDayOrdersExcelBtn');
+      if (!btn || btn.dataset.csvReady) return;
+      btn.dataset.csvReady = '1';
+      const newBtn = btn.cloneNode(true);
+      btn.parentNode.replaceChild(newBtn, btn);
+
+      newBtn.addEventListener('click', async function() {
+        if (typeof sb === 'undefined') return alert('تعذر الاتصال بقاعدة البيانات.');
+        const orig = this.textContent;
+        this.disabled = true; this.textContent = 'جاري تجهيز الملف...';
+        try {
+          const selDate = document.getElementById('adminOrderDatePicker')?.value || '';
+          let q = sb.from('orders').select('*').order('id', { ascending: true });
+          if (selDate) q = q.gte('created_at', `${selDate}T00:00:00+02:00`).lte('created_at', `${selDate}T23:59:59+02:00`);
+          const { data: orders, error } = await q;
+          if (error) throw error;
+          if (!orders || !orders.length) { alert('لا توجد طلبات مسجلة.'); this.disabled = false; this.textContent = orig; return; }
+
+          const [{ data: prods }, { data: profs }, { data: items }] = await Promise.all([
+            sb.from('products').select('*').order('id', { ascending: true }),
+            sb.from('profiles').select('*'),
+            sb.from('order_items').select('*').in('order_id', orders.map(o => o.id))
+          ]);
+
+          const pList = prods || [], pMap = {}, qtyMap = {};
+          (profs || []).forEach(p => { pMap[p.id] = p; });
+          (items || []).forEach(it => {
+            if (!qtyMap[it.order_id]) qtyMap[it.order_id] = {};
+            qtyMap[it.order_id][it.product_id] = (qtyMap[it.order_id][it.product_id] || 0) + Number(it.quantity || it.qty || 0);
+          });
+
+          const colLet = n => { let s = ''; while (n > 0) { let m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - m) / 26); } return s; };
+          const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+
+          const headers = ['م', 'رقم الطلب', 'التاريخ', 'اسم العامل', 'الكود الوظيفي', 'الإدارة', ...pList.map(p => p.name), 'إجمالي الكمية', 'المبلغ (جنيه)', 'الحالة'];
+          const rows = [headers.map(esc).join(',')];
+
+          const fCol = 7, lCol = 6 + pList.length, qCol = lCol + 1, mCol = lCol + 2;
+          orders.forEach((o, idx) => {
+            const r = 2 + idx, pr = pMap[o.user_id] || {};
+            const dStr = o.created_at ? new Date(o.created_at).toLocaleDateString('ar-EG') : '';
+            const cells = [idx + 1, o.id, dStr, pr.full_name || o.worker_name || 'غير مسجل', pr.employee_code || o.employee_code || '', pr.department || o.department || ''].map(esc);
+            pList.forEach(p => cells.push((qtyMap[o.id] && qtyMap[o.id][p.id]) ? qtyMap[o.id][p.id] : 0));
+            cells.push(pList.length ? `=SUM(${colLet(fCol)}${r}:${colLet(lCol)}${r})` : 0, Number(o.total_price || o.total || 0), esc(o.status || ''));
+            rows.push(cells.join(','));
+          });
+
+          const endR = 1 + orders.length;
+          const totRow = [esc('الإجمالي العام'), '""', '""', '""', '""', '""'];
+          pList.forEach((_, idx) => totRow.push(`=SUM(${colLet(fCol + idx)}2:${colLet(fCol + idx)}${endR})`));
+          totRow.push(`=SUM(${colLet(qCol)}2:${colLet(qCol)}${endR})`, `=SUM(${colLet(mCol)}2:${colLet(mCol)}${endR})`, '""');
+          rows.push(totRow.join(','));
+
+          const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `كشف_توريد_البنك_${selDate || 'الكل'}.csv`;
+          a.click();
+        } catch (e) { alert('حدث خطأ: ' + (e.message || e)); }
+        this.disabled = false; this.textContent = orig;
+      });
+    }
+
+    setInterval(() => { removeLowStockAlerts(); lockNonNewOrders(); attachBankExport(); }, 600);
   });
 })();
 </script>
-<!-- نهاية كود إشعارات الأدمن + إصلاح شيت البنك CSV -->
+
 
 </body>
 </html>
