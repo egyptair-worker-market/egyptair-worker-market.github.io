@@ -517,7 +517,7 @@ function renderAdminRegistrations(list){
  const box=$("adminRegistrations");if(!box)return;
  const q=($("registrationSearch")?.value||"").trim().toLowerCase();
  const filtered=list.filter(w=>[w.full_name,w.employee_code,w.phone,w.email,w.department].some(v=>String(v||"").toLowerCase().includes(q)));
- box.innerHTML=`<div class="card"><h2>طلبات تسجيل العاملين الجدد <span style="background:#dc2626;color:#fff;border-radius:20px;padding:3px 10px;font-size:14px">${list.length}</span></h2><p class="muted">هذه الطلبات منفصلة تمامًا عن طلبات شراء المنتجات. بعد قبول العامل ينتقل تلقائيًا إلى قسم إدارته في صفحة العاملين.</p><input id="registrationSearch" placeholder="بحث في طلبات التسجيل بالاسم أو الكود أو الهاتف أو الإيميل" oninput="renderAdminRegistrations(adminWorkersCache.filter(w=>w.is_approved!==true))"></div>${filtered.length?filtered.map(w=>adminWorkerCard(w,true)).join(""):'<div class="card muted">لا توجد طلبات تسجيل جديدة حاليًا.</div>'}`;
+ box.innerHTML=`<div class="card"><h2>طلبات تسجيل العاملين الجدد <span style="background:#dc2626;color:#fff;border-radius:20px;padding:3px 10px;font-size:14px">${list.length}</span></h2><p class="muted"></p><input id="registrationSearch" placeholder="بحث في طلبات التسجيل بالاسم أو الكود أو الهاتف أو الإيميل" oninput="renderAdminRegistrations(adminWorkersCache.filter(w=>w.is_approved!==true))"></div>${filtered.length?filtered.map(w=>adminWorkerCard(w,true)).join(""):'<div class="card muted">لا توجد طلبات تسجيل جديدة حاليًا.</div>'}`;
 }
 function openSalesContact(){
  if(!currentUser)return alert("سجل الدخول أولاً.");
