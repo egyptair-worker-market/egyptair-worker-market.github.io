@@ -1051,7 +1051,8 @@ document.addEventListener("DOMContentLoaded", function () {
   unitObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
 });
 </script>
-<!-- نهاية كود تصحيح وحدة البيع -->
+
+   <!-- نهاية كود تصحيح وحدة البيع -->
 <script>
 window.addEventListener('load', function() {
   // 1. منع أي عامل جديد غير موافق عليه من دخول المتجر
@@ -1137,7 +1138,6 @@ window.addEventListener('load', function() {
       tabBtn.id = 'openWorkersMgrTabBtn'; tabBtn.type = 'button'; tabBtn.textContent = 'إدارة وقبول العاملين';
       tabBtn.style.cssText = 'background:#003366; color:#fff; border:none; padding:9px 14px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:13.5px;';
       logsBtn.parentNode.appendChild(tabBtn);
-
       tabBtn.onclick = function() {
         Array.from(adminBox.children).forEach(ch => { if (ch !== tabBtn.parentNode && !ch.contains(tabBtn)) ch.classList.add('hidden'); });
         let panel = document.getElementById('workersControlPanel');
@@ -1154,7 +1154,6 @@ window.addEventListener('load', function() {
       Array.from(tabBtn.parentNode.querySelectorAll('button')).forEach(b => { if (b.id !== 'openWorkersMgrTabBtn') b.addEventListener('click', () => document.getElementById('workersControlPanel')?.classList.add('hidden')); });
     }
   }, 500);
-
   async function renderWorkersList() {
     const list = document.getElementById('workersCardsList');
     if (!list || typeof sb === 'undefined') return;
@@ -1175,7 +1174,6 @@ window.addEventListener('load', function() {
   }
 })();
 </script>
-
 <script>
 window.addEventListener('load', function() {
   // 1. إشعارات صوتية ومنبثقة للأدمن (طلب جديد / تعديل / إلغاء)
@@ -1188,18 +1186,15 @@ window.addEventListener('load', function() {
       o.start(); o.stop(ctx.currentTime + 0.4);
     } catch (e) {}
   }
-
   let snap = null;
   setInterval(async () => {
     const adminBox = document.getElementById('admin');
     if (!adminBox || typeof sb === 'undefined') return;
     const isAdmin = !adminBox.classList.contains('hidden') || (document.getElementById('account')?.innerText || '').includes('الإدارة');
     if (!isAdmin) return;
-
     const { data } = await sb.from('orders').select('id, status, total_price, user_id, updated_at').order('id', { ascending: false }).limit(25);
     if (!data) return;
     if (!snap) { snap = {}; data.forEach(o => snap[o.id] = { s: o.status, t: o.total_price, u: o.updated_at }); return; }
-
     for (const o of data) {
       const p = snap[o.id];
       if (!p || (p.s !== 'ملغي' && o.status === 'ملغي') || (o.status === 'جديد' && (Number(p.t) !== Number(o.total_price) || (o.updated_at && p.u !== o.updated_at)))) {
