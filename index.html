@@ -1052,6 +1052,201 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 <!-- نهاية كود تصحيح وحدة البيع -->
+<script>
+window.addEventListener('load', function() {
+  // 1. منع أي عامل جديد غير موافق عليه من دخول المتجر
+  let appChecked = false;
+  async function checkApproval() {
+    if (appChecked || typeof currentUser === 'undefined' || !currentUser || typeof sb === 'undefined') return;
+    const isAdmin = !document.getElementById('admin')?.classList.contains('hidden') || (document.getElementById('account')?.innerText || '').includes('الإدارة');
+    if (isAdmin) { appChecked = true; return; }
+    const { data: p } = await sb.from('profiles').select('is_approved, full_name').eq('id', currentUser.id).single();
+    appChecked = true;
+    if (p && p.is_approved === false) {
+      ['shop', 'cart', 'orders', 'notifications'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
+      if (!document.getElementById('waitBox')) {
+        const d = document.createElement('div');
+        d.id = 'waitBox';
+        d.style.cssText = 'max-width:450px;margin:40px auto;background:#fff;padding:25px;border-radius:15px;text-align:center;border-top:6px solid #f59e0b;box-shadow:0 8px 25px rgba(0,0,0,0.1);';
+        d.innerHTML = '<h2 style="color:#003366;">الحساب بانتظار موافقة الإدارة</h2><p style="line-height:1.8;color:#475569;">أهلاً بك يا <b>' + (p.full_name || 'زميلنا') + '</b>، حسابك قيد المراجعة ولن تظهر الخدمات إلا بعد موافقة الإدارة.</p><button onclick="location.reload()" style="background:#003366;color:#fff;border:none;padding:10px 20px;border-radius:8px;font-weight:bold;">تحديث</button>';
+        (document.querySelector('main') || document.body).appendChild(d);
+      }
+    }
+  }
+
+  // 2. قفل تعديل أو إلغاء الطلب للعامل بمجرد أن يصبح "قيد التجهيز"
+  function lockOrders() {
+    const box = document.getElementById('orders');
+    if (!box || box.classList.contains('hidden')) return;
+    Array.from(box.children).forEach(c => {
+      if (['قيد التجهيز', 'جاهز', 'تم التسليم', 'ملغي'].some(s => c.innerText.includes(s))) {
+        c.querySelectorAll('button').forEach(b => { if (['تعديل', 'إلغاء', 'حذف'].some(w => b.innerText.includes(w))) b.remove(); });
+      }
+    });
+  }
+
+  // 3. إدارة حسابات العاملين (موافقة + تعديل الاسم والإدارة + حذف نهائي)
+  function buildWorkersMgr() {
+    const deptBox = document.getElementById('adminDepartments');
+    if (!deptBox || deptBox.offsetParent === null || document.getElementById('wMgrBox')) return;
+    const box = document.createElement('div');
+    box.id = 'wMgrBox';
+    box.style.cssText = 'margin-top:20px;background:#fff;border:1.5px solid #cbd5e1;border-radius:12px;padding:15px;';
+    box.innerHTML = '<h3 style="color:#003366;margin-top:0;">إدارة العاملين (موافقة / تعديل الاسم / حذف)</h3><input id="wSearch" placeholder="بحث بالاسم أو الكود..." style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:10px;box-sizing:border-box;"><div id="wList">جاري التحميل...</div>';
+    deptBox.appendChild(box);
+
+    async function loadW() {
+      const list = document.getElementById('wList');
+      const { data } = await sb.from('profiles').select('*').order('created_at', { ascending: false });
+      if (!data) return;
+      list.innerHTML = '';
+      data.forEach(w => {
+        const ok = w.is_approved !== false;
+        const card = document.createElement('div');
+        card.className = 'w-card';
+        card.style.cssText = 'border:1.5px solid ' + (ok ? '#e2e8f0' : '#f59e0b') + ';background:' + (ok ? '#f8fafc' : '#fffbeb') + ';padding:12px;border-radius:10px;margin-bottom:10px;';
+        card.innerHTML = '<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><b>' + (w.full_name || 'بدون اسم') + ' (' + (w.employee_code || '-') + ')</b><span style="font-size:12px;font-weight:bold;color:' + (ok ? '#16a34a' : '#d97706') + ';">' + (ok ? 'مفعّل' : 'بانتظار الموافقة') + '</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;"><input class="en" value="' + (w.full_name || '') + '" placeholder="الاسم" style="padding:7px;border:1px solid #cbd5e1;border-radius:6px;"><input class="ed" value="' + (w.department || '') + '" placeholder="الإدارة" style="padding:7px;border:1px solid #cbd5e1;border-radius:6px;"></div><div style="display:flex;gap:6px;flex-wrap:wrap;">' + (!ok ? '<button class="b-app" style="background:#16a34a;color:#fff;border:none;padding:7px 12px;border-radius:6px;font-weight:bold;">موافقة</button>' : '') + '<button class="b-sav" style="background:#003366;color:#fff;border:none;padding:7px 12px;border-radius:6px;font-weight:bold;">حفظ</button><button class="b-del" style="background:#dc2626;color:#fff;border:none;padding:7px 12px;border-radius:6px;font-weight:bold;margin-right:auto;">حذف</button></div>';
+        if (card.querySelector('.b-app')) card.querySelector('.b-app').onclick = async () => { await sb.from('profiles').update({ is_approved: true }).eq('id', w.id); loadW(); };
+        card.querySelector('.b-sav').onclick = async () => { await sb.from('profiles').update({ full_name: card.querySelector('.en').value.trim(), department: card.querySelector('.ed').value.trim() }).eq('id', w.id); alert('تم الحفظ'); };
+        card.querySelector('.b-del').onclick = async () => { if (confirm('حذف العامل نهائياً؟')) { await sb.rpc('admin_delete_worker', { target_user_id: w.id }); loadW(); } };
+        list.appendChild(card);
+      });
+    }
+    loadW();
+    document.getElementById('wSearch').oninput = e => { const q = e.target.value.toLowerCase(); document.querySelectorAll('.w-card').forEach(c => c.style.display = c.innerText.toLowerCase().includes(q) ? '' : 'none'); };
+  }
+
+  setInterval(() => { checkApproval(); lockOrders(); buildWorkersMgr(); }, 700);
+});
+</script>
+<script>
+window.addEventListener('load', function() {
+  // 1. إشعارات صوتية ومنبثقة للأدمن (طلب جديد / تعديل / إلغاء)
+  function beep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 1000; g.gain.value = 0.2;
+      o.connect(g); g.connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + 0.4);
+    } catch (e) {}
+  }
+
+  let snap = null;
+  setInterval(async () => {
+    const adminBox = document.getElementById('admin');
+    if (!adminBox || typeof sb === 'undefined') return;
+    const isAdmin = !adminBox.classList.contains('hidden') || (document.getElementById('account')?.innerText || '').includes('الإدارة');
+    if (!isAdmin) return;
+
+    const { data } = await sb.from('orders').select('id, status, total_price, user_id, updated_at').order('id', { ascending: false }).limit(25);
+    if (!data) return;
+    if (!snap) { snap = {}; data.forEach(o => snap[o.id] = { s: o.status, t: o.total_price, u: o.updated_at }); return; }
+
+    for (const o of data) {
+      const p = snap[o.id];
+      if (!p || (p.s !== 'ملغي' && o.status === 'ملغي') || (o.status === 'جديد' && (Number(p.t) !== Number(o.total_price) || (o.updated_at && p.u !== o.updated_at)))) {
+        beep();
+        const title = !p ? `طلب جديد #${o.id}` : (o.status === 'ملغي' ? `إلغاء طلب #${o.id}` : `تعديل طلب #${o.id}`);
+        const color = !p ? '#16a34a' : (o.status === 'ملغي' ? '#dc2626' : '#d97706');
+        const box = document.createElement('div');
+        box.style.cssText = `position:fixed;top:15px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:14px 20px;border-radius:10px;z-index:99999;border-right:6px solid ${color};box-shadow:0 6px 20px rgba(0,0,0,0.3);cursor:pointer;`;
+        box.innerHTML = `<b>${title}</b> — الإجمالي: ${o.total_price || 0} جنيه (اضغط للفتح)`;
+        box.onclick = () => { box.remove(); if (typeof adminView === 'function') adminView('orders'); };
+        document.body.appendChild(box);
+        setTimeout(() => box.remove(), 9000);
+      }
+      snap[o.id] = { s: o.status, t: o.total_price, u: o.updated_at };
+    }
+  }, 6000);
+
+  // 2. شيت البنك (CSV قياسي بأعمدة المنتجات والأصفار ودوال SUM) + الطباعة + التاريخ
+  setInterval(() => {
+    const ordersBox = document.getElementById('adminOrders');
+    if (!ordersBox || ordersBox.offsetParent === null || document.getElementById('bankBar')) return;
+
+    const today = new Date().toLocaleDateString('en-CA');
+    const bar = document.createElement('div');
+    bar.id = 'bankBar';
+    bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center;background:#f8fafc;padding:10px;border-radius:10px;border:1px solid #cbd5e1;';
+    bar.innerHTML = `<input type="date" id="bDate" value="${today}" style="padding:8px;border:1px solid #94a3b8;border-radius:6px;"><button type="button" id="bAll" style="background:#475569;color:#fff;border:none;padding:8px 12px;border-radius:6px;font-weight:bold;">الكل</button><button type="button" id="bCsv" style="background:#15803d;color:#fff;border:none;padding:8px 14px;border-radius:6px;font-weight:bold;">شيت البنك Excel</button><button type="button" id="bPrt" style="background:#003366;color:#fff;border:none;padding:8px 14px;border-radius:6px;font-weight:bold;">طباعة</button>`;
+    ordersBox.parentNode.insertBefore(bar, ordersBox);
+
+    const dInp = document.getElementById('bDate');
+    function filterD(v) {
+      if (!v) { Array.from(ordersBox.children).forEach(c => c.style.display = ''); return; }
+      const [y, m, d] = v.split('-');
+      const pats = [v, `${d}/${m}/${y}`, `${+d}/${+m}/${y}`];
+      const ar = pats.map(s => s.replace(/\d/g, g => '٠١٢٣٤٥٦٧٨٩'[g]));
+      Array.from(ordersBox.children).forEach(c => c.style.display = [...pats, ...ar].some(p => c.innerText.includes(p)) ? '' : 'none');
+    }
+    dInp.onchange = () => filterD(dInp.value);
+    document.getElementById('bAll').onclick = () => { dInp.value = ''; filterD(''); };
+
+    async function fetchSheet() {
+      let q = sb.from('orders').select('*').order('id', { ascending: true });
+      if (dInp.value) q = q.gte('created_at', `${dInp.value}T00:00:00+02:00`).lte('created_at', `${dInp.value}T23:59:59+02:00`);
+      const { data: orders } = await q;
+      if (!orders || !orders.length) return null;
+      const [{ data: prods }, { data: profs }, { data: items }] = await Promise.all([
+        sb.from('products').select('*').order('id', { ascending: true }),
+        sb.from('profiles').select('*'),
+        sb.from('order_items').select('*').in('order_id', orders.map(o => o.id))
+      ]);
+      const pMap = {}, qMap = {};
+      (profs || []).forEach(p => pMap[p.id] = p);
+      (items || []).forEach(i => { if (!qMap[i.order_id]) qMap[i.order_id] = {}; qMap[i.order_id][i.product_id] = (qMap[i.order_id][i.product_id] || 0) + Number(i.quantity || i.qty || 0); });
+      return { orders, pList: prods || [], pMap, qMap };
+    }
+
+    document.getElementById('bCsv').onclick = async function() {
+      this.disabled = true;
+      const res = await fetchSheet();
+      if (!res) { alert('لا توجد طلبات.'); this.disabled = false; return; }
+      const { orders, pList, pMap, qMap } = res;
+      const col = n => { let s = ''; while (n > 0) { let m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - m) / 26); } return s; };
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const rows = [['م', 'رقم الطلب', 'التاريخ', 'اسم العامل', 'الكود', 'الإدارة', ...pList.map(p => p.name), 'إجمالي الكمية', 'المبلغ', 'الحالة'].map(esc).join(',')];
+
+      const fC = 7, lC = 6 + pList.length, qC = lC + 1, mC = lC + 2;
+      orders.forEach((o, i) => {
+        const r = 2 + i, pr = pMap[o.user_id] || {};
+        const cells = [i + 1, o.id, o.created_at ? new Date(o.created_at).toLocaleDateString('ar-EG') : '', pr.full_name || '', pr.employee_code || '', pr.department || ''].map(esc);
+        pList.forEach(p => cells.push((qMap[o.id] && qMap[o.id][p.id]) ? qMap[o.id][p.id] : 0));
+        cells.push(pList.length ? `=SUM(${col(fC)}${r}:${col(lC)}${r})` : 0, Number(o.total_price || o.total || 0), esc(o.status || ''));
+        rows.push(cells.join(','));
+      });
+
+      const endR = 1 + orders.length;
+      const tot = [esc('الإجمالي العام'), '""', '""', '""', '""', '""'];
+      pList.forEach((_, idx) => tot.push(`=SUM(${col(fC + idx)}2:${col(fC + idx)}${endR})`));
+      tot.push(`=SUM(${col(qC)}2:${col(qC)}${endR})`, `=SUM(${col(mC)}2:${col(mC)}${endR})`, '""');
+      rows.push(tot.join(','));
+
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `شيت_البنك_${dInp.value || 'الكل'}.csv`;
+      a.click();
+      this.disabled = false;
+    };
+
+    document.getElementById('bPrt').onclick = async function() {
+      const res = await fetchSheet();
+      if (!res) return alert('لا توجد طلبات للطباعة.');
+      const { orders, pList, pMap, qMap } = res;
+      let sumM = 0; const sumP = new Array(pList.length).fill(0);
+      const trs = orders.map((o, i) => {
+        const pr = pMap[o.user_id] || {}, m = Number(o.total_price || o.total || 0); sumM += m;
+        const tds = pList.map((p, idx) => { const q = (qMap[o.id] && qMap[o.id][p.id]) ? qMap[o.id][p.id] : 0; sumP[idx] += q; return `<td>${q}</td>`; }).join('');
+        return `<tr><td>${i + 1}</td><td>${o.id}</td><td>${pr.full_name || ''}</td><td>${pr.employee_code || ''}</td><td>${pr.department || ''}</td>${tds}<td><b>${m}</b></td></tr>`;
+      }).join('');
+      const w = window.open('', '_blank');
+      w.document.write(`<html dir="rtl"><head><title>كشف البنك</title><style>body{font-family:Arial;padding:15px}table{width:100%;border-collapse:collapse;text-align:center;font-size:12px}th,td{border:1px solid #000;padding:5px}th{background:#eee}</style></head><body><h3 style="text-align:center">كشف توريد مبيعات سوق العاملين - مصر للطيران للخدمات الجوية (${dInp.value || 'الكل'})</h3><table><tr><th>م</th><th>الطلب</th><th>الاسم</th><th>الكود</th><th>الإدارة</th>${pList.map(p => `<th>${p.name}</th>`).join('')}<th>المبلغ</th></tr>${trs}<tr style="background:#eee;font-weight:bold"><td colspan="5">الإجمالي</td>${sumP.map(t => `<td>${t}</td>`).join('')}<td>${sumM}</td></tr></table><script>window.print();<\/script></body></html>`);
+      w.document.close();
+    };
+  }, 700);
+});
+</script>
 
 <!-- بداية حزمة التطوير الاحترافية المتكاملة -->
 <script>
@@ -1738,47 +1933,7 @@ window.addEventListener('load', function() {
 
           const pList = prods || [], pMap = {}, qtyMap = {};
           (profs || []).forEach(p => { pMap[p.id] = p; });
-          (items || []).forEach(it => {
-            if (!qtyMap[it.order_id]) qtyMap[it.order_id] = {};
-            qtyMap[it.order_id][it.product_id] = (qtyMap[it.order_id][it.product_id] || 0) + Number(it.quantity || it.qty || 0);
-          });
 
-          const colLet = n => { let s = ''; while (n > 0) { let m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - m) / 26); } return s; };
-          const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-
-          const headers = ['م', 'رقم الطلب', 'التاريخ', 'اسم العامل', 'الكود الوظيفي', 'الإدارة', ...pList.map(p => p.name), 'إجمالي الكمية', 'المبلغ (جنيه)', 'الحالة'];
-          const rows = [headers.map(esc).join(',')];
-
-          const fCol = 7, lCol = 6 + pList.length, qCol = lCol + 1, mCol = lCol + 2;
-          orders.forEach((o, idx) => {
-            const r = 2 + idx, pr = pMap[o.user_id] || {};
-            const dStr = o.created_at ? new Date(o.created_at).toLocaleDateString('ar-EG') : '';
-            const cells = [idx + 1, o.id, dStr, pr.full_name || o.worker_name || 'غير مسجل', pr.employee_code || o.employee_code || '', pr.department || o.department || ''].map(esc);
-            pList.forEach(p => cells.push((qtyMap[o.id] && qtyMap[o.id][p.id]) ? qtyMap[o.id][p.id] : 0));
-            cells.push(pList.length ? `=SUM(${colLet(fCol)}${r}:${colLet(lCol)}${r})` : 0, Number(o.total_price || o.total || 0), esc(o.status || ''));
-            rows.push(cells.join(','));
-          });
-
-          const endR = 1 + orders.length;
-          const totRow = [esc('الإجمالي العام'), '""', '""', '""', '""', '""'];
-          pList.forEach((_, idx) => totRow.push(`=SUM(${colLet(fCol + idx)}2:${colLet(fCol + idx)}${endR})`));
-          totRow.push(`=SUM(${colLet(qCol)}2:${colLet(qCol)}${endR})`, `=SUM(${colLet(mCol)}2:${colLet(mCol)}${endR})`, '""');
-          rows.push(totRow.join(','));
-
-          const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(blob);
-          a.download = `كشف_توريد_البنك_${selDate || 'الكل'}.csv`;
-          a.click();
-        } catch (e) { alert('حدث خطأ: ' + (e.message || e)); }
-        this.disabled = false; this.textContent = orig;
-      });
-    }
-
-    setInterval(() => { removeLowStockAlerts(); lockNonNewOrders(); attachBankExport(); }, 600);
-  });
-})();
-</script>
 <audio id="bgNationalSong" src="egypt.mp3" loop preload="auto"></audio>
 <button id="bgMusicToggle" type="button" style="position:fixed; bottom:16px; left:16px; z-index:99998; background:#003366; color:#fff; border:1.5px solid rgba(255,255,255,0.3); padding:8px 14px; border-radius:25px; font-size:13px; font-weight:bold; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,0.25);">
   تشغيل الصوت
