@@ -133,7 +133,7 @@ img:not(.brand-logo){display:none!important}
     <button class="secondary" data-action="adminView('dashboard')"><span class="ui-icon" aria-hidden="true"><i data-lucide="chart-no-axes-column-increasing"></i></span> الرئيسية</button>
     <button class="secondary" data-action="adminView('orders')"><span class="ui-icon" aria-hidden="true"><i data-lucide="package"></i></span> الطلبات</button>
     <button class="secondary" data-action="adminView('products')"><span class="ui-icon" aria-hidden="true"><i data-lucide="shopping-cart"></i></span> المنتجات والمخزون</button>
-     <button class="secondary" data-action="adminView('workers')"><span class="ui-icon" aria-hidden="true"><i data-lucide="users"></i></span> تعديل إدارات العاملين</button>
+     <button class="secondary" data-action="adminView('workers')"><span class="ui-icon" aria-hidden="true"><i data-lucide="users"></i></span> إدارة العاملين <span id="adminPendingBadge" style="display:none;background:#dc2626;color:#fff;border-radius:20px;padding:2px 8px;font-size:12px;margin-right:5px">0</span></button>
     <button class="secondary" data-action="adminView('audit')"><span class="ui-icon" aria-hidden="true"><i data-lucide="clipboard-list"></i></span> السجل</button>
     <button class="light" data-action="adminLogout()">خروج</button>
   </div>
@@ -226,7 +226,7 @@ async function signup(){
  $("authBtn").disabled=false;if(error)return msg(friendly(error),true);
  if(data.session) await init(); else {msg("تم إنشاء الحساب. إذا كان تأكيد البريد مفعلًا، أكّد البريد ثم سجل الدخول.");mode("login");$("email").value=e}
 }
-async function login(){const e=$("email").value.trim().toLowerCase(),pw=$("password").value;if(!e||!pw)return msg("اكتب البريد الإلكتروني وكلمة المرور.",true);$("authBtn").disabled=true;const {error}=await sb.auth.signInWithPassword({email:e,password:pw});$("authBtn").disabled=false;if(error)return msg(friendly(error),true);await init()}
+async function login(){const e=$("email").value.trim().toLowerCase(),pw=$("password").value;if(!e||!pw)return msg("اكتب البريد الإلكتروني وكلمة المرور.",true);$("authBtn").disabled=true;const {data,error}=await sb.auth.signInWithPassword({email:e,password:pw});$("authBtn").disabled=false;if(error)return msg(friendly(error),true);try{if(data?.user?.id)await sb.from("workers").update({last_seen_at:new Date().toISOString()}).eq("id",data.user.id)}catch(_){}await init()}
 async function resetPassword(){const e=$("email").value.trim().toLowerCase();if(!e)return msg("اكتب البريد الإلكتروني أولًا.",true);const {error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});msg(error?friendly(error):"تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.",!!error)}
 async function adminLogout(){await sb.auth.signOut();location.reload()}
 async function logout(){await sb.auth.signOut();location.reload()}
@@ -275,6 +275,7 @@ async function saveDepartmentAccess(){
 async function init(){
  const {data:{session}}=await sb.auth.getSession();hideAll();
  if(!session){
+  $("waitApprovalBox")?.classList.add("hidden");
   $("auth").classList.remove("hidden");
   $("account").innerHTML="";
   return;
@@ -284,8 +285,26 @@ async function init(){
  monthlyProductLimit=limitData!==null&&limitData!==undefined&&Number.isFinite(Number(typeof limitData==="object"?(limitData.limit??limitData.monthly_limit):limitData))?Number(typeof limitData==="object"?(limitData.limit??limitData.monthly_limit):limitData):2;
  const {data:admin}=await sb.from("admin_users").select("user_id").eq("user_id",session.user.id).maybeSingle();
  if(admin){
-  $("admin").classList.remove("hidden");$("account").innerHTML="<b>الإدارة</b>";adminView("dashboard");return;
+  $("admin").classList.remove("hidden");$("account").innerHTML="<b>الإدارة</b>";adminView(restoreAdminView(),true);return;
  }
+ // لا يتم عرض المتجر إلا بعد موافقة الإدارة على حساب العامل.
+ const {data:profile, error:profileError}=await sb.from("profiles")
+   .select("is_approved,full_name,employee_code,department")
+   .eq("id",session.user.id).maybeSingle();
+ if(profileError || !profile || profile.is_approved !== true){
+  $("account").innerHTML="";
+  $("auth").classList.add("hidden");
+  let wait=$("waitApprovalBox");
+  if(!wait){
+   wait=document.createElement("section");wait.id="waitApprovalBox";wait.className="card";
+   wait.style.cssText="max-width:520px;margin:35px auto;text-align:center;border-top:5px solid #C59B27;padding:26px";
+   $("auth").parentNode.insertBefore(wait,$("auth").nextSibling);
+  }
+  wait.classList.remove("hidden");
+  wait.innerHTML=`<h2 style="color:#002855">طلب التسجيل قيد المراجعة</h2><p>أهلاً ${esc(profile?.full_name||session.user.user_metadata?.full_name||"بك")}. تم استلام طلبك، ولن تتمكن من مشاهدة المنتجات أو استخدام المتجر إلا بعد موافقة الإدارة.</p><button class="primary" onclick="init()">تحديث حالة الطلب</button><button class="light" onclick="logout()">تسجيل الخروج</button>`;
+  return;
+ }
+ $("waitApprovalBox")?.classList.add("hidden");
  $("shop").classList.remove("hidden");
  const m=session.user.user_metadata||{};
  await loadWorkerDepartment();
@@ -328,7 +347,32 @@ async function printOrder(id){const o=myOrdersCache.find(x=>x.id===id);if(!o)ret
 
 </body></html>`);w.document.close()}
 function closeModal(){$("modal").classList.add("hidden")}
-function adminView(v){window.scrollTo({top:0,behavior:"instant"});$("adminDashboard").classList.toggle("hidden",v!=="dashboard");$("adminOrders").classList.toggle("hidden",v!=="orders");$("adminProducts").classList.toggle("hidden",v!=="products");$("adminWorkers").classList.toggle("hidden",v!=="workers");$("adminAudit").classList.toggle("hidden",v!=="audit");if(v==="dashboard")loadDashboard();if(v==="orders")loadAdminOrders();if(v==="products"){loadAdminProducts().then(loadDepartmentAccessAdmin);}if(v==="workers")loadAdminWorkers();if(v==="audit")loadAudit()}
+const ADMIN_VIEWS=["dashboard","orders","products","workers","audit"];
+function adminView(v,fromHash=false){
+ if(!ADMIN_VIEWS.includes(v))v="dashboard";
+ if(!fromHash && location.hash!=="#admin-"+v) history.replaceState(null,"","#admin-"+v);
+ window.scrollTo({top:0,behavior:"instant"});
+ $("adminDashboard").classList.toggle("hidden",v!=="dashboard");
+ $("adminOrders").classList.toggle("hidden",v!=="orders");
+ $("adminProducts").classList.toggle("hidden",v!=="products");
+ $("adminWorkers").classList.toggle("hidden",v!=="workers");
+ $("adminAudit").classList.toggle("hidden",v!=="audit");
+ if(v==="dashboard")loadDashboard();
+ if(v==="orders")loadAdminOrders();
+ if(v==="products"){loadAdminProducts().then(loadDepartmentAccessAdmin);}
+ if(v==="workers")loadAdminWorkers();
+ if(v==="audit")loadAudit();
+}
+function restoreAdminView(){
+ const v=(location.hash||"").replace(/^#admin-/,"");
+ return ADMIN_VIEWS.includes(v)?v:"dashboard";
+}
+window.addEventListener("hashchange",()=>{
+ if(currentUser && !$("admin").classList.contains("hidden")){
+  const v=restoreAdminView();
+  adminView(v,true);
+ }
+});
 async function loadDashboard(){const {data,error}=await sb.from("orders").select("id,status,total,created_at");if(error)return $("adminDashboard").innerHTML=`<div class="card msg err">${esc(error.message)}</div>`;adminOrdersCache=data||[];const today=new Date().toDateString(),month=new Date().getMonth(),year=new Date().getFullYear();const td=adminOrdersCache.filter(o=>new Date(o.created_at).toDateString()===today),mo=adminOrdersCache.filter(o=>new Date(o.created_at).getMonth()===month&&new Date(o.created_at).getFullYear()===year&&o.status!=="ملغي");$("adminDashboard").innerHTML=`<div class="card"><h2><span class="ui-icon" aria-hidden="true"><i data-lucide="chart-no-axes-column-increasing"></i></span> لوحة التحكم</h2><div class="stats"><div class="stat">طلبات اليوم<b>${td.length}</b></div><div class="stat">طلبات الشهر<b>${mo.length}</b></div><div class="stat">مبيعات الشهر<b>${mo.reduce((s,o)=>s+Number(o.total||0),0).toFixed(2)} ج</b></div><div class="stat">تم التسليم<b>${adminOrdersCache.filter(o=>o.status==="تم التسليم").length}</b></div></div></div>`}
 async function loadAdminOrders(){const {data,error}=await sb.from("orders").select("id,user_id,status,total,notes,created_at,profiles(full_name,phone,employee_code,gender,department),order_items(quantity,unit_price,subtotal,products(name))").order("created_at",{ascending:false});if(error)return $("adminOrders").innerHTML=`<div class="card msg err">${esc(error.message)}</div>`;adminOrdersCache=data||[];$("adminOrders").innerHTML=`<div class="card"><h2><span class="ui-icon" aria-hidden="true"><i data-lucide="package"></i></span> الطلبات</h2><div class="actions"><input id="orderSearch" placeholder="بحث بالاسم أو الكود أو رقم الطلب" oninput="filterAdminOrders()"><select id="statusFilter" onchange="filterAdminOrders()"><option value="">كل الحالات</option><option>جديد</option><option>قيد التجهيز</option><option>جاهز</option><option>تم التسليم</option><option>ملغي</option></select><button class="primary" data-action="printAllOrders()"> طباعة</button></div></div><div id="ordersTable"></div>`;renderAdminOrders(adminOrdersCache)}
 function renderAdminOrders(list){$("ordersTable").innerHTML=`<div class="card tablewrap"><table><tr><th>الطلب</th><th>العامل</th><th>الإدارة</th><th>التاريخ</th><th>الإجمالي</th><th>الحالة</th><th>إجراء</th></tr>${list.map(o=>`<tr><td>#${o.id}</td><td>${esc(o.profiles?.full_name||"-")}<br><span class="small">${esc(o.profiles?.employee_code||"")}</span></td><td>${esc(o.profiles?.department||"-")}</td><td>${new Date(o.created_at).toLocaleString("ar-EG")}</td><td>${Number(o.total).toFixed(2)} ج</td><td><select onchange="changeStatus(${o.id},this.value)">${["جديد","قيد التجهيز","جاهز","تم التسليم","ملغي"].map(s=>`<option ${o.status===s?"selected":""}>${s}</option>`).join("")}</select></td><td><div class="actions"><button class="light" data-action="showOrderDetails(${o.id})">تفاصيل</button><button class="danger" data-action="adminDeleteOrder(${o.id})">حذف نهائي</button></div></td></tr>`).join("")}</table></div>`}
@@ -408,32 +452,124 @@ async function saveProduct(id){const name=$("pfName").value.trim(),description=$
 async function loadAdminWorkers(){
   const box=$("adminWorkers");
   box.innerHTML='<div class="card">جارٍ تحميل بيانات العاملين...</div>';
-  const {data,error}=await sb.rpc("admin_list_market_workers");
+  const {data,error}=await sb.from("profiles").select("*").order("is_approved",{ascending:true}).order("created_at",{ascending:false});
   if(error){box.innerHTML=`<div class="card msg err">تعذر تحميل العاملين: ${esc(error.message)}</div>`;return}
   adminWorkersCache=data||[];
-  box.innerHTML=`<div class="card"><h2><span class="ui-icon" aria-hidden="true"><i data-lucide="users"></i></span> تعديل إدارة العامل</h2><p class="muted">اختر الإدارة الجديدة للعامل ثم اضغط حفظ.</p><input id="workerSearch" placeholder="بحث باسم العامل أو الكود أو رقم التليفون" oninput="filterAdminWorkers()"></div><div id="workersTable" class="card tablewrap"></div>`;
+  // workers may hold operational metadata such as last_seen_at/email; do not assume it exists.
+  try{
+    const wr=await sb.from("workers").select("*");
+    if(!wr.error && Array.isArray(wr.data)){
+      const byId=new Map(wr.data.map(x=>[String(x.id??x.user_id??""),x]));
+      adminWorkersCache=adminWorkersCache.map(w=>{
+        const extra=byId.get(String(w.id))||{};
+        return {...w,email:w.email||extra.email||"",last_seen_at:extra.last_seen_at||w.last_seen_at||null};
+      });
+    }
+  }catch(_){}
+
+  const pending=adminWorkersCache.filter(w=>w.is_approved!==true).length;
+  box.innerHTML=`<div class="card">
+    <h2><span class="ui-icon"><i data-lucide="users"></i></span> إدارة العاملين وطلبات التسجيل
+    <span id="workersPendingBadge" style="display:${pending?'inline-flex':'none'};align-items:center;justify-content:center;min-width:25px;height:25px;padding:0 8px;border-radius:20px;background:#dc2626;color:#fff;font-size:13px">${pending}</span></h2>
+    <p class="muted">هذه التعديلات خاصة بالأدمن فقط. العامل يستطيع مشاهدة بياناته وتغيير كلمة المرور فقط.</p>
+    <input id="workerSearch" placeholder="بحث بالاسم أو الكود أو رقم الهاتف" oninput="filterAdminWorkers()">
+    <div id="workersPendingNotice" class="${pending?'msg':'hidden'}" style="background:#fff7df;color:#8a4b00">🔔 يوجد ${pending} طلب تسجيل جديد يحتاج إلى مراجعتك.</div>
+  </div><div id="workersTable" class="card tablewrap"></div>`;
   renderAdminWorkers(adminWorkersCache);
 }
 function renderAdminWorkers(list){
-  $("workersTable").innerHTML=`<table><tr><th>اسم العامل</th><th>الكود</th><th>رقم التليفون</th><th>آخر دخول للموقع</th><th>الإدارة الحالية</th><th>الإدارة الجديدة</th><th>حفظ</th></tr>${list.map(w=>`<tr><td>${esc(w.full_name||"-")}</td><td>${esc(w.employee_code||"-")}</td><td dir="ltr">${esc(w.phone||"غير مسجل")}</td><td>${w.last_sign_in_at?new Date(w.last_sign_in_at).toLocaleString("ar-EG"):"لم يسجل دخولًا بعد"}</td><td>${esc(w.department||"-")}</td><td><select id="workerDept_${esc(w.id)}">${ALL_DEPARTMENTS.map(d=>`<option ${w.department===d?"selected":""}>${esc(d)}</option>`).join("")}</select></td><td><button class="primary" data-action="saveWorkerDepartment('${esc(w.id)}')">حفظ</button></td></tr>`).join("")}</table>${list.length?"":'<p class="muted">لا توجد نتائج.</p>'}`;
+  const host=$("workersTable"); if(!host)return;
+  host.innerHTML=list.map(w=>{
+    const approved=w.is_approved===true;
+    return `<section style="border:1px solid ${approved?'#dbe3ec':'#f3c66b'};background:${approved?'#fff':'#fffaf0'};border-radius:13px;padding:14px;margin:10px 0">
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+        <b>${esc(w.full_name||'بدون اسم')} — ${esc(w.employee_code||'بدون كود')}</b>
+        <span style="border-radius:20px;padding:5px 10px;background:${approved?'#dcfce7':'#fef3c7'};color:${approved?'#166534':'#92400e'}">${approved?'عامل مفعل':'طلب تسجيل جديد'}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px">
+        <label>اسم العامل<input data-field="full_name" value="${esc(w.full_name||'')}"></label>
+        <label>الكود الوظيفي<input data-field="employee_code" value="${esc(w.employee_code||'')}"></label>
+        <label>رقم الهاتف<input data-field="phone" type="tel" value="${esc(w.phone||'')}"></label>
+        <label>البريد الإلكتروني<input data-field="email" type="email" value="${esc(w.email||'')}"><span class="small muted">تغيير بريد الحساب يحتاج صلاحية إدارية عبر Supabase Auth.</span></label>
+        <label>آخر تسجيل دخول<input value="${w.last_seen_at?esc(new Date(w.last_seen_at).toLocaleString('ar-EG')):'لم يسجل الدخول بعد'}" readonly></label>
+        <label>الإدارة<input data-field="department" value="${esc(w.department||'')}"></label>
+        <label>النوع<select data-field="gender"><option value="">غير محدد</option><option ${w.gender==='ذكر'?'selected':''}>ذكر</option><option ${w.gender==='أنثى'?'selected':''}>أنثى</option></select></label>
+      </div>
+      <div class="actions" style="margin-top:12px">
+        <button class="primary" type="button" onclick="adminSaveWorker('${esc(w.id)}',this)">حفظ تعديلات العامل</button>
+        ${!approved?`<button type="button" style="background:#16803c;color:white" onclick="adminApproveWorker('${esc(w.id)}')">✓ قبول التسجيل</button>`:''}
+        <button class="danger" type="button" onclick="adminRejectOrDeleteWorker('${esc(w.id)}','${approved?'delete':'reject'}')">${approved?'حذف العامل':'رفض وحذف الطلب'}</button>
+      </div>
+    </section>`;
+  }).join('')||'<p class="muted">لا توجد نتائج.</p>';
 }
 function filterAdminWorkers(){
   const q=($("workerSearch")?.value||"").trim().toLowerCase();
-  renderAdminWorkers(adminWorkersCache.filter(w=>(w.full_name||"").toLowerCase().includes(q)||String(w.employee_code||"").toLowerCase().includes(q)||(w.phone||"").toLowerCase().includes(q)));
+  renderAdminWorkers(adminWorkersCache.filter(w=>[w.full_name,w.employee_code,w.phone,w.email,w.department].some(v=>String(v||"").toLowerCase().includes(q))));
 }
-async function saveWorkerDepartment(id){
-  const department=$("workerDept_"+id)?.value;
-  if(!department)return alert("اختر الإدارة الجديدة.");
-  const {data,error}=await sb.from("profiles").update({department}).eq("id",id).select("id,department").maybeSingle();
-  if(error)return alert("تعذر تعديل الإدارة: "+error.message);
-  if(!data)return alert("لم يتم تعديل الإدارة. راجع صلاحيات تحديث جدول profiles في قاعدة البيانات.");
-  const worker=adminWorkersCache.find(w=>w.id===id);
-  if(worker)worker.department=department;
-  renderAdminWorkers(adminWorkersCache);
-  alert("تم تعديل إدارة العامل بنجاح.");
+async function adminSaveWorker(id,button){
+  const card=button.closest('section');
+  const value=k=>card.querySelector(`[data-field="${k}"]`)?.value.trim()||"";
+  const updates={full_name:value('full_name'),employee_code:value('employee_code'),phone:value('phone'),department:value('department'),gender:value('gender')};
+  const requestedEmail=value('email').toLowerCase();
+  if(!updates.full_name||!updates.employee_code){alert('اسم العامل والكود الوظيفي مطلوبان.');return}
+  button.disabled=true;
+  const {data,error}=await sb.from('profiles').update(updates).eq('id',id).select('id').maybeSingle();
+  button.disabled=false;
+  if(error||!data){alert('لم يتم حفظ بيانات العامل. '+(error?.message||'لم يتم تحديث أي سجل؛ راجع صلاحيات الأدمن وسياسات RLS.'));return}
+  const oldEmail=String(adminWorkersCache.find(w=>w.id===id)?.email||"").toLowerCase();
+  if(requestedEmail && requestedEmail!==oldEmail){
+    alert('تم حفظ بيانات العامل في جدول profiles، لكن لم يتم تغيير البريد الإلكتروني. تغيير بريد حساب آخر يتطلب دالة إدارية آمنة في Supabase Auth؛ لم يتم عرض نجاح غير مؤكد.');
+  }else{
+    alert('تم حفظ بيانات العامل بنجاح.');
+  }
+  await loadAdminWorkers();
+}
+async function adminApproveWorker(id){
+  if(!confirm('تأكيد قبول وتفعيل حساب هذا العامل؟'))return;
+  const {data,error}=await sb.from('profiles').update({is_approved:true}).eq('id',id).select('id').maybeSingle();
+  if(error||!data){alert('تعذر قبول العامل: '+(error?.message||'لا توجد صلاحية تحديث.'));return}
+  alert('تم قبول العامل وتفعيل دخوله للمتجر.');
+  await loadAdminWorkers();
+}
+async function adminRejectOrDeleteWorker(id,action){
+  const message=action==='reject'?'رفض طلب التسجيل وحذف بياناته؟':'حذف العامل نهائيًا؟';
+  if(!confirm(message+' لا يمكن التراجع عن هذا الإجراء.'))return;
+  const {error}=await sb.rpc('admin_delete_worker',{target_user_id:id});
+  if(error){alert('تعذر الحذف النهائي: '+error.message);return}
+  alert(action==='reject'?'تم رفض وحذف طلب التسجيل.':'تم حذف العامل نهائيًا.');
+  await loadAdminWorkers();
 }
 
 async function loadAudit(){const {data,error}=await sb.from("market_audit_logs").select("*").order("created_at",{ascending:false}).limit(100);if(error)return $("adminAudit").innerHTML=`<div class="card msg err">${esc(error.message)}</div>`;$("adminAudit").innerHTML=`<div class="card"><h2><span class="ui-icon" aria-hidden="true"><i data-lucide="clipboard-list"></i></span> سجل العمليات</h2>${(data||[]).map(x=>`<div class="row"><span>${esc(x.action)} — ${esc(x.entity_type)} #${esc(x.entity_id||"")}</span><small>${new Date(x.created_at).toLocaleString("ar-EG")}</small></div>`).join("")||'<p class="muted">لا توجد عمليات.</p>'}</div>`}
+
+// متابعة طلبات التسجيل الجديدة وإظهار تنبيه واضح داخل شاشة الأدمن.
+let lastPendingWorkerIds=null;
+setInterval(async()=>{
+  const adminScreen=$("admin");
+  if(!adminScreen||adminScreen.classList.contains("hidden")||!currentUser)return;
+  const {data:admin}=await sb.from("admin_users").select("user_id").eq("user_id",currentUser.id).maybeSingle();
+  if(!admin)return;
+  const {data,error}=await sb.from("profiles").select("id,full_name,employee_code,is_approved").eq("is_approved",false);
+  if(error||!data)return;
+  const badge=$("adminPendingBadge");
+  if(badge){badge.textContent=data.length;badge.style.display=data.length?"inline-block":"none"}
+  const ids=data.map(x=>x.id).sort().join(",");
+  if(lastPendingWorkerIds!==null&&ids!==lastPendingWorkerIds&&data.length){
+    const fresh=data.filter(x=>!lastPendingWorkerIds.split(",").includes(x.id));
+    if(fresh.length){
+      const n=fresh.length;
+      const toast=document.createElement("div");
+      toast.style.cssText="position:fixed;top:14px;right:12px;left:12px;max-width:520px;margin:auto;background:#002855;color:#fff;padding:15px 18px;border-radius:13px;z-index:999999;box-shadow:0 8px 28px #0004;direction:rtl";
+      toast.innerHTML=`<b>🔔 طلب تسجيل عامل جديد</b><div style="margin:6px 0">${fresh.map(x=>esc(x.full_name||"عامل جديد")+" — كود "+esc(x.employee_code||"-")).join("<br>")}</div><button style="background:#fbbf24;color:#172554;padding:7px 12px" onclick="this.parentNode.remove();adminView('workers')">مراجعة الطلبات</button><button style="background:#e5e7eb;color:#111;padding:7px 12px;margin-right:6px" onclick="this.parentNode.remove()">إغلاق</button>`;
+      document.body.appendChild(toast);
+      setTimeout(()=>toast.remove(),15000);
+      try{const C=window.AudioContext||window.webkitAudioContext;if(C){const c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.12;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.35)}}catch(e){}
+    }
+  }
+  lastPendingWorkerIds=ids;
+},8000);
+
 sb.auth.onAuthStateChange(()=>setTimeout(init,50));
 mode("signup");init();
 </script>
@@ -1050,33 +1186,11 @@ document.addEventListener("DOMContentLoaded", function () {
   const unitObserver = new MutationObserver(fixOrderUnits);
   unitObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
 });
-1053: </script>
-1054: <script>
-1055: (function() {
+</script>
+<script>
+(function() {
 
-  // 1. منع أي عامل جديد غير موافق عليه من دخول المتجر نهائياً
-  setInterval(async function() {
-    if (typeof currentUser === 'undefined' || !currentUser || typeof sb === 'undefined') { userStatus = null; return; }
-    const adminBox = document.getElementById('admin');
-    const accTxt = document.getElementById('account')?.innerText || '';
-    if ((adminBox && !adminBox.classList.contains('hidden')) || accTxt.includes('الإدارة')) {
-      userStatus = true; document.getElementById('waitApprovalBox')?.remove(); return;
-    }
-    if (userStatus === null) {
-      const { data: p } = await sb.from('profiles').select('is_approved, full_name').eq('id', currentUser.id).single();
-      if (p) { userStatus = (p.is_approved === true); userFullName = p.full_name || ''; }
-    }
-    if (userStatus === false) {
-      ['shop', 'cart', 'orders', 'notifications'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
-      if (!document.getElementById('waitApprovalBox')) {
-        const box = document.createElement('div');
-        box.id = 'waitApprovalBox';
-        box.style.cssText = 'max-width:450px; margin:30px auto; background:#fff; padding:26px; border-radius:16px; text-align:center; border-top:6px solid #f59e0b; box-shadow:0 10px 30px rgba(0,0,0,0.12); direction:rtl;';
-        box.innerHTML = '<h2 style="color:#003366; margin:0 0 10px; font-size:20px;">طلب الانضمام قيد المراجعة</h2><p style="line-height:1.8; color:#475569; font-size:15px;">أهلاً بك يا <b>' + (userFullName || 'زميلنا العزيز') + '</b>.<br>تم إرسال طلب تسجيلك بنجاح، ولن تتمكن من الدخول للمتجر إلا بعد موافقة الإدارة وتأكيد تبعيتك لشركة مصر للطيران للخدمات الجوية.</p><button onclick="location.reload()" style="background:#003366; color:#fff; border:none; padding:11px 22px; border-radius:8px; font-weight:bold; cursor:pointer; margin-top:10px;">تحديث حالة الطلب</button>';
-        (document.querySelector('main') || document.body).appendChild(box);
-      }
-    }
-  }, 350);
+  // التحقق من الموافقة أصبح داخل init قبل إظهار المتجر.
 
   // 2. قفل تعديل أو إلغاء الطلب للعامل بمجرد تحويله إلى "قيد التجهيز"
   setInterval(function() {
@@ -1088,50 +1202,8 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     });
   }, 600);
-  // 3. زر صريح في شريط الأدمن باسم "إدارة وقبول العاملين"
-  setInterval(function() {
-    const adminBox = document.getElementById('admin');
-    if (!adminBox || adminBox.classList.contains('hidden')) return;
-    const logsBtn = Array.from(adminBox.querySelectorAll('button')).find(b => b.innerText.trim() === 'السجل');
-    if (logsBtn && !document.getElementById('openWorkersMgrTabBtn')) {
-      const tabBtn = document.createElement('button');
-      tabBtn.id = 'openWorkersMgrTabBtn'; tabBtn.type = 'button'; tabBtn.textContent = 'إدارة وقبول العاملين';
-      tabBtn.style.cssText = 'background:#003366; color:#fff; border:none; padding:9px 14px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:13.5px;';
-      logsBtn.parentNode.appendChild(tabBtn);
-      tabBtn.onclick = function() {
-        Array.from(adminBox.children).forEach(ch => { if (ch !== tabBtn.parentNode && !ch.contains(tabBtn)) ch.classList.add('hidden'); });
-        let panel = document.getElementById('workersControlPanel');
-        if (!panel) {
-          panel = document.createElement('div'); panel.id = 'workersControlPanel';
-          panel.style.cssText = 'margin-top:15px; background:#fff; border:2px solid #003366; border-radius:14px; padding:16px; direction:rtl;';
-          panel.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px; border-bottom:1px solid #e2e8f0; padding-bottom:10px;"><h3 style="color:#003366; margin:0; font-size:18px;">إدارة وقبول وتعديل العاملين</h3><button type="button" id="refreshWorkersBtn" style="background:#003366; color:#fff; border:none; padding:7px 14px; border-radius:6px; font-weight:bold; cursor:pointer;">تحديث</button></div><input id="searchWorkerBox" placeholder="ابحث باسم العامل أو الكود الوظيفي..." style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:12px; box-sizing:border-box; font-size:14px;"><div id="workersCardsList">جاري التحميل...</div>';
-          adminBox.appendChild(panel);
-          document.getElementById('refreshWorkersBtn').onclick = renderWorkersList;
-          document.getElementById('searchWorkerBox').oninput = e => { const q = e.target.value.toLowerCase(); document.querySelectorAll('.worker-item-card').forEach(c => c.style.display = c.innerText.toLowerCase().includes(q) ? '' : 'none'); };
-        }
-        panel.classList.remove('hidden'); renderWorkersList();
-      };
-      Array.from(tabBtn.parentNode.querySelectorAll('button')).forEach(b => { if (b.id !== 'openWorkersMgrTabBtn') b.addEventListener('click', () => document.getElementById('workersControlPanel')?.classList.add('hidden')); });
-    }
-  }, 500);
-  async function renderWorkersList() {
-    const list = document.getElementById('workersCardsList');
-    if (!list || typeof sb === 'undefined') return;
-    list.innerHTML = 'جاري التحميل...';
-    const { data, error } = await sb.from('profiles').select('*').order('is_approved', { ascending: true }).order('created_at', { ascending: false });
-    if (error || !data) { list.innerHTML = 'تعذر تحميل البيانات.'; return; }
-    list.innerHTML = '';
-    data.forEach(w => {
-      const ok = (w.is_approved === true);
-      const card = document.createElement('div'); card.className = 'worker-item-card';
-      card.style.cssText = 'border:2px solid ' + (ok ? '#cbd5e1' : '#f59e0b') + '; background:' + (ok ? '#f8fafc' : '#fffbeb') + '; padding:14px; border-radius:12px; margin-bottom:12px;';
-      card.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:6px;"><b style="font-size:15.5px; color:#0f172a;">' + (w.full_name || 'بدون اسم') + ' (كود: ' + (w.employee_code || '-') + ')</b><span style="padding:4px 12px; border-radius:12px; font-size:12px; font-weight:bold; background:' + (ok ? '#dcfce7' : '#fef3c7') + '; color:' + (ok ? '#166534' : '#b45309') + ';">' + (ok ? 'مفعّل' : 'طلب انضمام جديد') + '</span></div><div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;"><input class="in-name" value="' + (w.full_name || '') + '" placeholder="تعديل الاسم" style="padding:8px; border:1px solid #cbd5e1; border-radius:6px;"><input class="in-dept" value="' + (w.department || '') + '" placeholder="تعديل الإدارة" style="padding:8px; border:1px solid #cbd5e1; border-radius:6px;"></div><div style="display:flex; gap:8px; flex-wrap:wrap;">' + (!ok ? '<button type="button" class="btn-accept" style="background:#16a34a; color:#fff; border:none; padding:8px 14px; border-radius:6px; font-weight:bold;">موافقة وتفعيل</button>' : '') + '<button type="button" class="btn-update" style="background:#003366; color:#fff; border:none; padding:8px 14px; border-radius:6px; font-weight:bold;">حفظ التعديل</button><button type="button" class="btn-remove" style="background:#dc2626; color:#fff; border:none; padding:8px 14px; border-radius:6px; font-weight:bold; margin-right:auto;">' + (ok ? 'حذف العامل' : 'رفض وحذف') + '</button></div>';
-      if (card.querySelector('.btn-accept')) card.querySelector('.btn-accept').onclick = async () => { await sb.from('profiles').update({ is_approved: true }).eq('id', w.id); alert('تم التفعيل'); renderWorkersList(); };
-      card.querySelector('.btn-update').onclick = async () => { await sb.from('profiles').update({ full_name: card.querySelector('.in-name').value.trim(), department: card.querySelector('.in-dept').value.trim() }).eq('id', w.id); alert('تم التعديل'); renderWorkersList(); };
-      card.querySelector('.btn-remove').onclick = async () => { if (confirm('تأكيد الحذف النهائي؟')) { const { error: e1 } = await sb.rpc('admin_delete_worker', { target_user_id: w.id }); if (e1) await sb.from('profiles').delete().eq('id', w.id); alert('تم الحذف'); renderWorkersList(); } };
-      list.appendChild(card);
-    });
-  }
+  // إدارة العاملين تتم من تبويب الأدمن الرئيسي فقط.
+
 })();
 </script>
 <script>
