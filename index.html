@@ -1050,49 +1050,9 @@ document.addEventListener("DOMContentLoaded", function () {
   const unitObserver = new MutationObserver(fixOrderUnits);
   unitObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
 });
-</script>
-
-   <!-- نهاية كود تصحيح وحدة البيع -->
-<script>
-window.addEventListener('load', function() {
-  // 1. منع أي عامل جديد غير موافق عليه من دخول المتجر
-  let appChecked = false;
-  async function checkApproval() {
-    if (appChecked || typeof currentUser === 'undefined' || !currentUser || typeof sb === 'undefined') return;
-    const isAdmin = !document.getElementById('admin')?.classList.contains('hidden') || (document.getElementById('account')?.innerText || '').includes('الإدارة');
-    if (isAdmin) { appChecked = true; return; }
-    const { data: p } = await sb.from('profiles').select('is_approved, full_name').eq('id', currentUser.id).single();
-    appChecked = true;
-    if (p && p.is_approved === false) {
-      ['shop', 'cart', 'orders', 'notifications'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
-      if (!document.getElementById('waitBox')) {
-        const d = document.createElement('div');
-        d.id = 'waitBox';
-        d.style.cssText = 'max-width:450px;margin:40px auto;background:#fff;padding:25px;border-radius:15px;text-align:center;border-top:6px solid #f59e0b;box-shadow:0 8px 25px rgba(0,0,0,0.1);';
-        d.innerHTML = '<h2 style="color:#003366;">الحساب بانتظار موافقة الإدارة</h2><p style="line-height:1.8;color:#475569;">أهلاً بك يا <b>' + (p.full_name || 'زميلنا') + '</b>، حسابك قيد المراجعة ولن تظهر الخدمات إلا بعد موافقة الإدارة.</p><button onclick="location.reload()" style="background:#003366;color:#fff;border:none;padding:10px 20px;border-radius:8px;font-weight:bold;">تحديث</button>';
-        (document.querySelector('main') || document.body).appendChild(d);
-      }
-    }
-  }
-
-  // 2. قفل تعديل أو إلغاء الطلب للعامل بمجرد أن يصبح "قيد التجهيز"
-  function lockOrders() {
-    const box = document.getElementById('orders');
-    if (!box || box.classList.contains('hidden')) return;
-    Array.from(box.children).forEach(c => {
-      if (['قيد التجهيز', 'جاهز', 'تم التسليم', 'ملغي'].some(s => c.innerText.includes(s))) {
-        c.querySelectorAll('button').forEach(b => { if (['تعديل', 'إلغاء', 'حذف'].some(w => b.innerText.includes(w))) b.remove(); });
-      }
-    });
-  }
-
-  // 3. إدارة حسابات العاملين (موافقة + تعديل الاسم والإدارة + حذف نهائي)
-  function buildWorkersMgr() {
-    const deptBox = document.getElementById('adminDepartments');
-    if (!deptBox || deptBox.offsetParent === null || document.getElementById('wMgrBox')) return;
-    const box = document.createElement('div');<script>
-(function() {
-  let userStatus = null, userFullName = '';
+1053: </script>
+1054: <script>
+1055: (function() {
 
   // 1. منع أي عامل جديد غير موافق عليه من دخول المتجر نهائياً
   setInterval(async function() {
