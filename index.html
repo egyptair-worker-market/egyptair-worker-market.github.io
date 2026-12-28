@@ -1089,36 +1089,93 @@ window.addEventListener('load', function() {
   function buildWorkersMgr() {
     const deptBox = document.getElementById('adminDepartments');
     if (!deptBox || deptBox.offsetParent === null || document.getElementById('wMgrBox')) return;
-    const box = document.createElement('div');
-    box.id = 'wMgrBox';
-    box.style.cssText = 'margin-top:20px;background:#fff;border:1.5px solid #cbd5e1;border-radius:12px;padding:15px;';
-    box.innerHTML = '<h3 style="color:#003366;margin-top:0;">إدارة العاملين (موافقة / تعديل الاسم / حذف)</h3><input id="wSearch" placeholder="بحث بالاسم أو الكود..." style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:10px;box-sizing:border-box;"><div id="wList">جاري التحميل...</div>';
-    deptBox.appendChild(box);
+    const box = document.createElement('div');<script>
+(function() {
+  let userStatus = null, userFullName = '';
 
-    async function loadW() {
-      const list = document.getElementById('wList');
-      const { data } = await sb.from('profiles').select('*').order('created_at', { ascending: false });
-      if (!data) return;
-      list.innerHTML = '';
-      data.forEach(w => {
-        const ok = w.is_approved !== false;
-        const card = document.createElement('div');
-        card.className = 'w-card';
-        card.style.cssText = 'border:1.5px solid ' + (ok ? '#e2e8f0' : '#f59e0b') + ';background:' + (ok ? '#f8fafc' : '#fffbeb') + ';padding:12px;border-radius:10px;margin-bottom:10px;';
-        card.innerHTML = '<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><b>' + (w.full_name || 'بدون اسم') + ' (' + (w.employee_code || '-') + ')</b><span style="font-size:12px;font-weight:bold;color:' + (ok ? '#16a34a' : '#d97706') + ';">' + (ok ? 'مفعّل' : 'بانتظار الموافقة') + '</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;"><input class="en" value="' + (w.full_name || '') + '" placeholder="الاسم" style="padding:7px;border:1px solid #cbd5e1;border-radius:6px;"><input class="ed" value="' + (w.department || '') + '" placeholder="الإدارة" style="padding:7px;border:1px solid #cbd5e1;border-radius:6px;"></div><div style="display:flex;gap:6px;flex-wrap:wrap;">' + (!ok ? '<button class="b-app" style="background:#16a34a;color:#fff;border:none;padding:7px 12px;border-radius:6px;font-weight:bold;">موافقة</button>' : '') + '<button class="b-sav" style="background:#003366;color:#fff;border:none;padding:7px 12px;border-radius:6px;font-weight:bold;">حفظ</button><button class="b-del" style="background:#dc2626;color:#fff;border:none;padding:7px 12px;border-radius:6px;font-weight:bold;margin-right:auto;">حذف</button></div>';
-        if (card.querySelector('.b-app')) card.querySelector('.b-app').onclick = async () => { await sb.from('profiles').update({ is_approved: true }).eq('id', w.id); loadW(); };
-        card.querySelector('.b-sav').onclick = async () => { await sb.from('profiles').update({ full_name: card.querySelector('.en').value.trim(), department: card.querySelector('.ed').value.trim() }).eq('id', w.id); alert('تم الحفظ'); };
-        card.querySelector('.b-del').onclick = async () => { if (confirm('حذف العامل نهائياً؟')) { await sb.rpc('admin_delete_worker', { target_user_id: w.id }); loadW(); } };
-        list.appendChild(card);
-      });
+  // 1. منع أي عامل جديد غير موافق عليه من دخول المتجر نهائياً
+  setInterval(async function() {
+    if (typeof currentUser === 'undefined' || !currentUser || typeof sb === 'undefined') { userStatus = null; return; }
+    const adminBox = document.getElementById('admin');
+    const accTxt = document.getElementById('account')?.innerText || '';
+    if ((adminBox && !adminBox.classList.contains('hidden')) || accTxt.includes('الإدارة')) {
+      userStatus = true; document.getElementById('waitApprovalBox')?.remove(); return;
     }
-    loadW();
-    document.getElementById('wSearch').oninput = e => { const q = e.target.value.toLowerCase(); document.querySelectorAll('.w-card').forEach(c => c.style.display = c.innerText.toLowerCase().includes(q) ? '' : 'none'); };
-  }
+    if (userStatus === null) {
+      const { data: p } = await sb.from('profiles').select('is_approved, full_name').eq('id', currentUser.id).single();
+      if (p) { userStatus = (p.is_approved === true); userFullName = p.full_name || ''; }
+    }
+    if (userStatus === false) {
+      ['shop', 'cart', 'orders', 'notifications'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
+      if (!document.getElementById('waitApprovalBox')) {
+        const box = document.createElement('div');
+        box.id = 'waitApprovalBox';
+        box.style.cssText = 'max-width:450px; margin:30px auto; background:#fff; padding:26px; border-radius:16px; text-align:center; border-top:6px solid #f59e0b; box-shadow:0 10px 30px rgba(0,0,0,0.12); direction:rtl;';
+        box.innerHTML = '<h2 style="color:#003366; margin:0 0 10px; font-size:20px;">طلب الانضمام قيد المراجعة</h2><p style="line-height:1.8; color:#475569; font-size:15px;">أهلاً بك يا <b>' + (userFullName || 'زميلنا العزيز') + '</b>.<br>تم إرسال طلب تسجيلك بنجاح، ولن تتمكن من الدخول للمتجر إلا بعد موافقة الإدارة وتأكيد تبعيتك لشركة مصر للطيران للخدمات الجوية.</p><button onclick="location.reload()" style="background:#003366; color:#fff; border:none; padding:11px 22px; border-radius:8px; font-weight:bold; cursor:pointer; margin-top:10px;">تحديث حالة الطلب</button>';
+        (document.querySelector('main') || document.body).appendChild(box);
+      }
+    }
+  }, 350);
 
-  setInterval(() => { checkApproval(); lockOrders(); buildWorkersMgr(); }, 700);
-});
+  // 2. قفل تعديل أو إلغاء الطلب للعامل بمجرد تحويله إلى "قيد التجهيز"
+  setInterval(function() {
+    const box = document.getElementById('orders');
+    if (!box || box.classList.contains('hidden')) return;
+    Array.from(box.children).forEach(c => {
+      if (['قيد التجهيز', 'جاهز', 'تم التسليم', 'ملغي'].some(s => c.innerText.includes(s))) {
+        c.querySelectorAll('button').forEach(b => { if (['تعديل', 'إلغاء', 'حذف'].some(w => b.innerText.includes(w))) b.remove(); });
+      }
+    });
+  }, 600);
+  // 3. زر صريح في شريط الأدمن باسم "إدارة وقبول العاملين"
+  setInterval(function() {
+    const adminBox = document.getElementById('admin');
+    if (!adminBox || adminBox.classList.contains('hidden')) return;
+    const logsBtn = Array.from(adminBox.querySelectorAll('button')).find(b => b.innerText.trim() === 'السجل');
+    if (logsBtn && !document.getElementById('openWorkersMgrTabBtn')) {
+      const tabBtn = document.createElement('button');
+      tabBtn.id = 'openWorkersMgrTabBtn'; tabBtn.type = 'button'; tabBtn.textContent = 'إدارة وقبول العاملين';
+      tabBtn.style.cssText = 'background:#003366; color:#fff; border:none; padding:9px 14px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:13.5px;';
+      logsBtn.parentNode.appendChild(tabBtn);
+
+      tabBtn.onclick = function() {
+        Array.from(adminBox.children).forEach(ch => { if (ch !== tabBtn.parentNode && !ch.contains(tabBtn)) ch.classList.add('hidden'); });
+        let panel = document.getElementById('workersControlPanel');
+        if (!panel) {
+          panel = document.createElement('div'); panel.id = 'workersControlPanel';
+          panel.style.cssText = 'margin-top:15px; background:#fff; border:2px solid #003366; border-radius:14px; padding:16px; direction:rtl;';
+          panel.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px; border-bottom:1px solid #e2e8f0; padding-bottom:10px;"><h3 style="color:#003366; margin:0; font-size:18px;">إدارة وقبول وتعديل العاملين</h3><button type="button" id="refreshWorkersBtn" style="background:#003366; color:#fff; border:none; padding:7px 14px; border-radius:6px; font-weight:bold; cursor:pointer;">تحديث</button></div><input id="searchWorkerBox" placeholder="ابحث باسم العامل أو الكود الوظيفي..." style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:12px; box-sizing:border-box; font-size:14px;"><div id="workersCardsList">جاري التحميل...</div>';
+          adminBox.appendChild(panel);
+          document.getElementById('refreshWorkersBtn').onclick = renderWorkersList;
+          document.getElementById('searchWorkerBox').oninput = e => { const q = e.target.value.toLowerCase(); document.querySelectorAll('.worker-item-card').forEach(c => c.style.display = c.innerText.toLowerCase().includes(q) ? '' : 'none'); };
+        }
+        panel.classList.remove('hidden'); renderWorkersList();
+      };
+      Array.from(tabBtn.parentNode.querySelectorAll('button')).forEach(b => { if (b.id !== 'openWorkersMgrTabBtn') b.addEventListener('click', () => document.getElementById('workersControlPanel')?.classList.add('hidden')); });
+    }
+  }, 500);
+
+  async function renderWorkersList() {
+    const list = document.getElementById('workersCardsList');
+    if (!list || typeof sb === 'undefined') return;
+    list.innerHTML = 'جاري التحميل...';
+    const { data, error } = await sb.from('profiles').select('*').order('is_approved', { ascending: true }).order('created_at', { ascending: false });
+    if (error || !data) { list.innerHTML = 'تعذر تحميل البيانات.'; return; }
+    list.innerHTML = '';
+    data.forEach(w => {
+      const ok = (w.is_approved === true);
+      const card = document.createElement('div'); card.className = 'worker-item-card';
+      card.style.cssText = 'border:2px solid ' + (ok ? '#cbd5e1' : '#f59e0b') + '; background:' + (ok ? '#f8fafc' : '#fffbeb') + '; padding:14px; border-radius:12px; margin-bottom:12px;';
+      card.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:6px;"><b style="font-size:15.5px; color:#0f172a;">' + (w.full_name || 'بدون اسم') + ' (كود: ' + (w.employee_code || '-') + ')</b><span style="padding:4px 12px; border-radius:12px; font-size:12px; font-weight:bold; background:' + (ok ? '#dcfce7' : '#fef3c7') + '; color:' + (ok ? '#166534' : '#b45309') + ';">' + (ok ? 'مفعّل' : 'طلب انضمام جديد') + '</span></div><div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;"><input class="in-name" value="' + (w.full_name || '') + '" placeholder="تعديل الاسم" style="padding:8px; border:1px solid #cbd5e1; border-radius:6px;"><input class="in-dept" value="' + (w.department || '') + '" placeholder="تعديل الإدارة" style="padding:8px; border:1px solid #cbd5e1; border-radius:6px;"></div><div style="display:flex; gap:8px; flex-wrap:wrap;">' + (!ok ? '<button type="button" class="btn-accept" style="background:#16a34a; color:#fff; border:none; padding:8px 14px; border-radius:6px; font-weight:bold;">موافقة وتفعيل</button>' : '') + '<button type="button" class="btn-update" style="background:#003366; color:#fff; border:none; padding:8px 14px; border-radius:6px; font-weight:bold;">حفظ التعديل</button><button type="button" class="btn-remove" style="background:#dc2626; color:#fff; border:none; padding:8px 14px; border-radius:6px; font-weight:bold; margin-right:auto;">' + (ok ? 'حذف العامل' : 'رفض وحذف') + '</button></div>';
+      if (card.querySelector('.btn-accept')) card.querySelector('.btn-accept').onclick = async () => { await sb.from('profiles').update({ is_approved: true }).eq('id', w.id); alert('تم التفعيل'); renderWorkersList(); };
+      card.querySelector('.btn-update').onclick = async () => { await sb.from('profiles').update({ full_name: card.querySelector('.in-name').value.trim(), department: card.querySelector('.in-dept').value.trim() }).eq('id', w.id); alert('تم التعديل'); renderWorkersList(); };
+      card.querySelector('.btn-remove').onclick = async () => { if (confirm('تأكيد الحذف النهائي؟')) { const { error: e1 } = await sb.rpc('admin_delete_worker', { target_user_id: w.id }); if (e1) await sb.from('profiles').delete().eq('id', w.id); alert('تم الحذف'); renderWorkersList(); } };
+      list.appendChild(card);
+    });
+  }
+})();
 </script>
+
 <script>
 window.addEventListener('load', function() {
   // 1. إشعارات صوتية ومنبثقة للأدمن (طلب جديد / تعديل / إلغاء)
