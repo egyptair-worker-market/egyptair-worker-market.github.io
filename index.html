@@ -59,7 +59,20 @@ details.collapsible-panel>summary:active{background:#f2faff}
  .qr-code img,#qrcode img,.qrcode img{max-width:min(68vw,240px);height:auto!important}
 }
 @media(max-width:380px){.brand-logo{width:68px}.brand-copy h1{font-size:14px}.product-photo{display:none!important}.card,.product,.order,.stat{padding:11px}}
+.market-cover {
+  width: 100%;
+  margin: 12px auto;
+  overflow: hidden;
+  border-radius: 14px;
+}
 
+.market-cover img {
+  display: block;
+  width: 100%;
+  height: 190px;
+  object-fit: cover;
+  object-position: center;
+   }
 img:not(.brand-logo){display:none!important}
 </style>
 </head>
@@ -73,7 +86,9 @@ img:not(.brand-logo){display:none!important}
       </div>
     </div>
   </header>
-
+<div class="market-cover">
+  <img src="./egyptair-cover.jpg" alt="مصر للطيران للخدمات الجوية">
+</div>
 <main>
 <section id="auth" class="auth card">
   <div class="tabs"><button id="signupTab" class="primary" data-action="mode('signup')">تسجيل جديد</button><button id="loginTab" class="light" data-action="mode('login')">تسجيل الدخول</button></div>
