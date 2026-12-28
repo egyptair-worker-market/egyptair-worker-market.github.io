@@ -103,7 +103,7 @@ img:not(.brand-logo){display:none!important}
 
 <section id="shop" class="hidden">
   <div class="card">
-    <div class="topnav"><button class="secondary" data-action="showOrders()"><span class="ui-icon" aria-hidden="true"><i data-lucide="package"></i></span> طلباتي</button><button class="secondary" data-action="showNotifications()"><span class="ui-icon" aria-hidden="true"><i data-lucide="bell"></i></span> الإشعارات</button><button class="primary" data-action="showCart()"><span class="ui-icon" aria-hidden="true"><i data-lucide="shopping-cart"></i></span> السلة <span id="cartCount" class="cart-count">0</span></button><button class="secondary" onclick="openWorkerProfileModal()"> حسابي</button>
+    <div class="topnav"><button class="secondary" data-action="showOrders()"><span class="ui-icon" aria-hidden="true"><i data-lucide="package"></i></span> طلباتي</button><button class="secondary" data-action="showNotifications()"><span class="ui-icon" aria-hidden="true"><i data-lucide="bell"></i></span> الإشعارات</button><button class="primary" data-action="showCart()"><span class="ui-icon" aria-hidden="true"><i data-lucide="shopping-cart"></i></span> السلة <span id="cartCount" class="cart-count">0</span></button><button class="secondary" onclick="openWorkerProfileModal()"> حسابي</button><button class="secondary" type="button" onclick="openSalesContact()">✉️ التواصل مع مسؤول البيع</button>
 </div>
     <div id="workerSummary"></div>
   </div>
@@ -133,7 +133,9 @@ img:not(.brand-logo){display:none!important}
     <button class="secondary" data-action="adminView('dashboard')"><span class="ui-icon" aria-hidden="true"><i data-lucide="chart-no-axes-column-increasing"></i></span> الرئيسية</button>
     <button class="secondary" data-action="adminView('orders')"><span class="ui-icon" aria-hidden="true"><i data-lucide="package"></i></span> الطلبات</button>
     <button class="secondary" data-action="adminView('products')"><span class="ui-icon" aria-hidden="true"><i data-lucide="shopping-cart"></i></span> المنتجات والمخزون</button>
-     <button class="secondary" data-action="adminView('workers')"><span class="ui-icon" aria-hidden="true"><i data-lucide="users"></i></span> إدارة العاملين <span id="adminPendingBadge" style="display:none;background:#dc2626;color:#fff;border-radius:20px;padding:2px 8px;font-size:12px;margin-right:5px">0</span></button>
+     <button class="secondary" data-action="adminView('registrations')"><span class="ui-icon"><i data-lucide="user-plus"></i></span> طلبات التسجيل الجديدة <span id="adminPendingBadge" style="display:none;background:#dc2626;color:#fff;border-radius:20px;padding:2px 8px;font-size:12px;margin-right:5px">0</span></button>
+    <button class="secondary" data-action="adminView('workers')"><span class="ui-icon"><i data-lucide="users"></i></span> العاملون حسب الإدارة</button>
+    <button class="secondary" data-action="adminView('messages')">رسائل مسؤول البيع <span id="adminSalesMessageBadge" style="display:none;background:#dc2626;color:#fff;border-radius:20px;padding:2px 8px;font-size:12px;margin-right:5px">0</span></button>
     <button class="secondary" data-action="adminView('audit')"><span class="ui-icon" aria-hidden="true"><i data-lucide="clipboard-list"></i></span> السجل</button>
     <button class="light" data-action="adminLogout()">خروج</button>
   </div>
@@ -141,6 +143,8 @@ img:not(.brand-logo){display:none!important}
   <div id="adminOrders" class="hidden"></div>
   <div id="adminProducts" class="hidden"></div>
   <div id="adminWorkers" class="hidden"></div>
+  <div id="adminRegistrations" class="hidden"></div>
+  <div id="adminMessages" class="hidden"></div>
   <div id="adminAudit" class="hidden"></div>
 </section>
 </main>
@@ -347,7 +351,7 @@ async function printOrder(id){const o=myOrdersCache.find(x=>x.id===id);if(!o)ret
 
 </body></html>`);w.document.close()}
 function closeModal(){$("modal").classList.add("hidden")}
-const ADMIN_VIEWS=["dashboard","orders","products","workers","audit"];
+const ADMIN_VIEWS=["dashboard","orders","products","workers","registrations","messages","audit"];
 function adminView(v,fromHash=false){
  if(!ADMIN_VIEWS.includes(v))v="dashboard";
  if(!fromHash && location.hash!=="#admin-"+v) history.replaceState(null,"","#admin-"+v);
@@ -356,11 +360,15 @@ function adminView(v,fromHash=false){
  $("adminOrders").classList.toggle("hidden",v!=="orders");
  $("adminProducts").classList.toggle("hidden",v!=="products");
  $("adminWorkers").classList.toggle("hidden",v!=="workers");
+ $("adminRegistrations").classList.toggle("hidden",v!=="registrations");
+ $("adminMessages").classList.toggle("hidden",v!=="messages");
  $("adminAudit").classList.toggle("hidden",v!=="audit");
  if(v==="dashboard")loadDashboard();
  if(v==="orders")loadAdminOrders();
  if(v==="products"){loadAdminProducts().then(loadDepartmentAccessAdmin);}
  if(v==="workers")loadAdminWorkers();
+ if(v==="registrations")loadAdminRegistrations();
+ if(v==="messages")loadAdminMessages();
  if(v==="audit")loadAudit();
 }
 function restoreAdminView(){
@@ -449,63 +457,115 @@ async function deleteProduct(id){
 async function saveMonthlyLimit(){const n=Number($("monthlyLimitInput").value);if(!Number.isInteger(n)||n<0||n>10000)return alert("أدخل رقمًا صحيحًا من صفر إلى 10000.");const {error}=await sb.rpc("admin_set_market_monthly_limit",{p_limit:n});if(error)return alert("تعذر حفظ الحد: "+error.message);monthlyProductLimit=n;$("monthlyLimitMsg").innerHTML='<div class="msg">تم حفظ الحد الشهري الموحد: '+n+' لكل صنف لكل عامل.</div>';}
 
 async function saveProduct(id){const name=$("pfName").value.trim(),description=$("pfDesc").value.trim(),price=Number($("pfPrice").value),stock=Number($("pfStock").value);if(!name)return alert("اكتب اسم المنتج.");if($("pfPrice").value===""||!Number.isFinite(price)||price<0)return alert("اكتب سعرًا صحيحًا.");if($("pfStock").value===""||!Number.isFinite(stock)||stock<0)return alert("اكتب الكمية المتاحة بشكل صحيح.");const args={p_id:id,p_name:name,p_description:description,p_price:price,p_stock:stock,p_is_active:$("pfActive").checked,p_image_url:null};const {error}=await sb.rpc("admin_upsert_market_product",args);if(error)return alert(error.message);closeModal();await loadAdminProducts()}
-async function loadAdminWorkers(){
-  const box=$("adminWorkers");
-  box.innerHTML='<div class="card">جارٍ تحميل بيانات العاملين...</div>';
-  const {data,error}=await sb.from("profiles").select("*").order("is_approved",{ascending:true}).order("created_at",{ascending:false});
-  if(error){box.innerHTML=`<div class="card msg err">تعذر تحميل العاملين: ${esc(error.message)}</div>`;return}
+async function loadAdminWorkerData(){
+  const {data,error}=await sb.from("profiles").select("*").order("created_at",{ascending:false});
+  if(error)throw error;
   adminWorkersCache=data||[];
-  // workers may hold operational metadata such as last_seen_at/email; do not assume it exists.
+  // Pull optional operational metadata without making it a dependency.
   try{
     const wr=await sb.from("workers").select("*");
-    if(!wr.error && Array.isArray(wr.data)){
+    if(!wr.error&&Array.isArray(wr.data)){
       const byId=new Map(wr.data.map(x=>[String(x.id??x.user_id??""),x]));
-      adminWorkersCache=adminWorkersCache.map(w=>{
-        const extra=byId.get(String(w.id))||{};
-        return {...w,email:w.email||extra.email||"",last_seen_at:extra.last_seen_at||w.last_seen_at||null};
-      });
+      adminWorkersCache=adminWorkersCache.map(w=>{const extra=byId.get(String(w.id))||{};return {...w,email:w.email||extra.email||"",last_seen_at:extra.last_seen_at||w.last_seen_at||null}});
     }
   }catch(_){}
-
-  const pending=adminWorkersCache.filter(w=>w.is_approved!==true).length;
-  box.innerHTML=`<div class="card">
-    <h2><span class="ui-icon"><i data-lucide="users"></i></span> إدارة العاملين وطلبات التسجيل
-    <span id="workersPendingBadge" style="display:${pending?'inline-flex':'none'};align-items:center;justify-content:center;min-width:25px;height:25px;padding:0 8px;border-radius:20px;background:#dc2626;color:#fff;font-size:13px">${pending}</span></h2>
-    <p class="muted">هذه التعديلات خاصة بالأدمن فقط. العامل يستطيع مشاهدة بياناته وتغيير كلمة المرور فقط.</p>
-    <input id="workerSearch" placeholder="بحث بالاسم أو الكود أو رقم الهاتف" oninput="filterAdminWorkers()">
-    <div id="workersPendingNotice" class="${pending?'msg':'hidden'}" style="background:#fff7df;color:#8a4b00">🔔 يوجد ${pending} طلب تسجيل جديد يحتاج إلى مراجعتك.</div>
-  </div><div id="workersTable" class="card tablewrap"></div>`;
-  renderAdminWorkers(adminWorkersCache);
+  const pendingCount=adminWorkersCache.filter(w=>w.is_approved!==true).length;
+  const badge=$("adminPendingBadge");if(badge){badge.textContent=pendingCount;badge.style.display=pendingCount?"inline-block":"none";}
+  return adminWorkersCache;
+}
+function adminWorkerCard(w,allowApprove){
+ const approved=w.is_approved===true;
+ return `<section style="border:1px solid ${approved?'#dbe3ec':'#f3c66b'};background:${approved?'#fff':'#fffaf0'};border-radius:13px;padding:14px;margin:10px 0">
+  <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><b>${esc(w.full_name||'بدون اسم')} — ${esc(w.employee_code||'بدون كود')}</b><span style="border-radius:20px;padding:5px 10px;background:${approved?'#dcfce7':'#fef3c7'};color:${approved?'#166534':'#92400e'}">${approved?'عامل مفعل':'طلب تسجيل جديد'}</span></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px">
+   <label>اسم العامل<input data-field="full_name" value="${esc(w.full_name||'')}"></label>
+   <label>الكود الوظيفي<input data-field="employee_code" value="${esc(w.employee_code||'')}"></label>
+   <label>رقم الهاتف<input data-field="phone" type="tel" value="${esc(w.phone||'')}"></label>
+   <label>البريد الإلكتروني<input data-field="email" type="email" value="${esc(w.email||'')}" readonly></label>
+   <label>آخر تسجيل دخول<input value="${w.last_seen_at?esc(new Date(w.last_seen_at).toLocaleString('ar-EG')):'لم يسجل الدخول بعد'}" readonly></label>
+   <label>الإدارة<input data-field="department" value="${esc(w.department||'')}"></label>
+   <label>النوع<select data-field="gender"><option value="">غير محدد</option><option ${w.gender==='ذكر'?'selected':''}>ذكر</option><option ${w.gender==='أنثى'?'selected':''}>أنثى</option></select></label>
+  </div>
+  <div class="actions" style="margin-top:12px"><button class="primary" type="button" onclick="adminSaveWorker('${esc(w.id)}',this)">حفظ التعديلات</button>
+  ${allowApprove&&!approved?`<button type="button" style="background:#16803c;color:white" onclick="adminApproveWorker('${esc(w.id)}')">✓ قبول التسجيل</button>`:''}
+  <button class="danger" type="button" onclick="adminRejectOrDeleteWorker('${esc(w.id)}','${approved?'delete':'reject'}')">${approved?'حذف العامل':'رفض وحذف الطلب'}</button></div>
+ </section>`;
+}
+async function loadAdminWorkers(){
+ const box=$("adminWorkers");box.innerHTML='<div class="card">جارٍ تحميل العاملين...</div>';
+ try{await loadAdminWorkerData()}catch(error){box.innerHTML=`<div class="card msg err">تعذر تحميل العاملين: ${esc(error.message)}</div>`;return}
+ renderAdminWorkers(adminWorkersCache);
 }
 function renderAdminWorkers(list){
-  const host=$("workersTable"); if(!host)return;
-  host.innerHTML=list.map(w=>{
-    const approved=w.is_approved===true;
-    return `<section style="border:1px solid ${approved?'#dbe3ec':'#f3c66b'};background:${approved?'#fff':'#fffaf0'};border-radius:13px;padding:14px;margin:10px 0">
-      <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
-        <b>${esc(w.full_name||'بدون اسم')} — ${esc(w.employee_code||'بدون كود')}</b>
-        <span style="border-radius:20px;padding:5px 10px;background:${approved?'#dcfce7':'#fef3c7'};color:${approved?'#166534':'#92400e'}">${approved?'عامل مفعل':'طلب تسجيل جديد'}</span>
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px">
-        <label>اسم العامل<input data-field="full_name" value="${esc(w.full_name||'')}"></label>
-        <label>الكود الوظيفي<input data-field="employee_code" value="${esc(w.employee_code||'')}"></label>
-        <label>رقم الهاتف<input data-field="phone" type="tel" value="${esc(w.phone||'')}"></label>
-        <label>البريد الإلكتروني<input data-field="email" type="email" value="${esc(w.email||'')}"><span class="small muted">تغيير بريد الحساب يحتاج صلاحية إدارية عبر Supabase Auth.</span></label>
-        <label>آخر تسجيل دخول<input value="${w.last_seen_at?esc(new Date(w.last_seen_at).toLocaleString('ar-EG')):'لم يسجل الدخول بعد'}" readonly></label>
-        <label>الإدارة<input data-field="department" value="${esc(w.department||'')}"></label>
-        <label>النوع<select data-field="gender"><option value="">غير محدد</option><option ${w.gender==='ذكر'?'selected':''}>ذكر</option><option ${w.gender==='أنثى'?'selected':''}>أنثى</option></select></label>
-      </div>
-      <div class="actions" style="margin-top:12px">
-        <button class="primary" type="button" onclick="adminSaveWorker('${esc(w.id)}',this)">حفظ تعديلات العامل</button>
-        ${!approved?`<button type="button" style="background:#16803c;color:white" onclick="adminApproveWorker('${esc(w.id)}')">✓ قبول التسجيل</button>`:''}
-        <button class="danger" type="button" onclick="adminRejectOrDeleteWorker('${esc(w.id)}','${approved?'delete':'reject'}')">${approved?'حذف العامل':'رفض وحذف الطلب'}</button>
-      </div>
-    </section>`;
-  }).join('')||'<p class="muted">لا توجد نتائج.</p>';
+ const host=$("adminWorkers");if(!host)return;
+ const approved=list.filter(w=>w.is_approved===true);
+ const q=($("workerSearchApproved")?.value||"").trim().toLowerCase();
+ const filtered=approved.filter(w=>[w.full_name,w.employee_code,w.phone,w.email,w.department].some(v=>String(v||"").toLowerCase().includes(q)));
+ const groups=ALL_DEPARTMENTS.map(dept=>{
+  const members=filtered.filter(w=>(w.department||"").trim()===dept);if(!members.length)return "";
+  return `<details class="card" style="margin:12px 0"><summary style="font-weight:800;cursor:pointer">${esc(dept)} <span class="small muted">— ${members.length} عامل</span></summary>${members.map(w=>adminWorkerCard(w,false)).join("")}</details>`;
+ }).join("");
+ const other=filtered.filter(w=>!ALL_DEPARTMENTS.includes((w.department||"").trim()));
+ host.innerHTML=`<div class="card"><h2>العاملون حسب الإدارة</h2><p class="muted">كل إدارة في قسم مستقل قابل للفتح والقفل. طلبات التسجيل الجديدة موجودة في خانة منفصلة.</p><input id="workerSearchApproved" placeholder="بحث بالاسم أو الكود أو الهاتف أو الإيميل" oninput="renderAdminWorkers(adminWorkersCache)"></div>${groups}${other.length?`<details class="card"><summary>إدارة غير محددة / اسم غير مطابق (${other.length})</summary>${other.map(w=>adminWorkerCard(w,false)).join("")}</details>`:""}${filtered.length?"":'<div class="card muted">لا يوجد عاملون مطابقون للبحث.</div>'}`;
 }
-function filterAdminWorkers(){
-  const q=($("workerSearch")?.value||"").trim().toLowerCase();
-  renderAdminWorkers(adminWorkersCache.filter(w=>[w.full_name,w.employee_code,w.phone,w.email,w.department].some(v=>String(v||"").toLowerCase().includes(q))));
+async function loadAdminRegistrations(){
+ const box=$("adminRegistrations");box.innerHTML='<div class="card">جارٍ تحميل طلبات التسجيل...</div>';
+ try{await loadAdminWorkerData()}catch(error){box.innerHTML=`<div class="card msg err">تعذر تحميل طلبات التسجيل: ${esc(error.message)}</div>`;return}
+ renderAdminRegistrations(adminWorkersCache.filter(w=>w.is_approved!==true));
+}
+function renderAdminRegistrations(list){
+ const box=$("adminRegistrations");if(!box)return;
+ const q=($("registrationSearch")?.value||"").trim().toLowerCase();
+ const filtered=list.filter(w=>[w.full_name,w.employee_code,w.phone,w.email,w.department].some(v=>String(v||"").toLowerCase().includes(q)));
+ box.innerHTML=`<div class="card"><h2>طلبات تسجيل العاملين الجدد <span style="background:#dc2626;color:#fff;border-radius:20px;padding:3px 10px;font-size:14px">${list.length}</span></h2><p class="muted">هذه الطلبات منفصلة تمامًا عن طلبات شراء المنتجات. بعد قبول العامل ينتقل تلقائيًا إلى قسم إدارته في صفحة العاملين.</p><input id="registrationSearch" placeholder="بحث في طلبات التسجيل بالاسم أو الكود أو الهاتف أو الإيميل" oninput="renderAdminRegistrations(adminWorkersCache.filter(w=>w.is_approved!==true))"></div>${filtered.length?filtered.map(w=>adminWorkerCard(w,true)).join(""):'<div class="card muted">لا توجد طلبات تسجيل جديدة حاليًا.</div>'}`;
+}
+function openSalesContact(){
+ if(!currentUser)return alert("سجل الدخول أولاً.");
+ $("modalBody").innerHTML=`<h2>التواصل مع مسؤول البيع</h2><p class="muted">اكتب رسالتك وسيتم إرسالها إلى مسؤول البيع. بيانات البريد الإلكتروني للمسؤول غير ظاهرة.</p><label>موضوع الرسالة<input id="salesMessageSubject" maxlength="150" placeholder="مثال: استفسار عن طلب أو منتج"></label><label>الرسالة<textarea id="salesMessageBody" rows="4" maxlength="3000" placeholder="اكتب رسالتك هنا..."></textarea></label><button class="primary" type="button" onclick="sendSalesMessage()">إرسال الرسالة</button><div id="salesMessageStatus"></div><hr><h3>رسائلي السابقة</h3><div id="mySalesMessages"><p class="muted">جارٍ تحميل رسائلك...</p></div>`;
+ $("modal").classList.remove("hidden");
+ loadMySalesMessages();
+}
+async function loadMySalesMessages(){
+ const box=$("mySalesMessages");if(!box||!currentUser)return;
+ const {data,error}=await sb.from("sales_messages").select("id,subject,message,status,created_at").eq("user_id",currentUser.id).order("created_at",{ascending:false});
+ if(error){box.innerHTML=`<div class="msg err">تعذر تحميل رسائلك: ${esc(error.message)}</div>`;return}
+ box.innerHTML=(data||[]).length?(data||[]).map(m=>`<article class="card" style="margin:8px 0"><b>${esc(m.subject)}</b><p style="white-space:pre-wrap">${esc(m.message)}</p><small class="muted">${esc(new Date(m.created_at).toLocaleString('ar-EG'))} — ${esc(m.status||'جديدة')}</small><p><button class="light" type="button" onclick="deleteMySalesMessage('${esc(m.id)}')">حذف رسالتي</button></p></article>`).join(""):'<p class="muted">لم ترسل أي رسائل حتى الآن.</p>';
+}
+async function deleteMySalesMessage(id){
+ if(!confirm('هل تريد حذف هذه الرسالة؟'))return;
+ const {error}=await sb.from("sales_messages").delete().eq("id",id);
+ if(error)return alert('تعذر حذف الرسالة: '+error.message);
+ await loadMySalesMessages();
+}
+async function sendSalesMessage(){
+ const subject=$("salesMessageSubject")?.value.trim()||"";
+ const body=$("salesMessageBody")?.value.trim()||"";
+ const status=$("salesMessageStatus");
+ if(!subject||!body){status.innerHTML='<div class="msg err">اكتب موضوع الرسالة ومحتواها أولاً.</div>';return}
+ if(!currentUser){status.innerHTML='<div class="msg err">يرجى تسجيل الدخول أولاً.</div>';return}
+ const {error}=await sb.from("sales_messages").insert({user_id:currentUser.id,subject,message:body});
+ if(error){status.innerHTML=`<div class="msg err">تعذر إرسال الرسالة: ${esc(error.message)}. تأكد من تنفيذ SQL الخاص بالرسائل.</div>`;return}
+ $("salesMessageSubject").value="";$("salesMessageBody").value="";
+ status.innerHTML='<div class="msg">تم إرسال رسالتك إلى مسؤول البيع بنجاح.</div>';
+ await loadMySalesMessages();
+}
+async function loadAdminMessages(){
+ const box=$("adminMessages");box.innerHTML='<div class="card">جارٍ تحميل الرسائل...</div>';
+ const {data,error}=await sb.from("sales_messages").select("id,user_id,subject,message,status,created_at,profiles(full_name,employee_code,department,phone)").order("created_at",{ascending:false});
+ if(error){box.innerHTML=`<div class="card msg err">تعذر تحميل الرسائل: ${esc(error.message)}. تأكد من تنفيذ SQL الخاص بالرسائل.</div>`;return}
+ const unread=(data||[]).filter(m=>(m.status||'جديدة')!=='مقروءة').length;const badge=$("adminSalesMessageBadge");if(badge){badge.textContent=unread;badge.style.display=unread?'inline-block':'none'}
+ box.innerHTML=`<div class="card"><h2>رسائل مسؤول البيع <span class="small">(${unread} جديدة)</span></h2><p class="muted">رسائل العاملين الواردة مرتبة من الأحدث إلى الأقدم.</p></div>`+(data||[]).map(m=>`<article class="card" style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(m.subject)}</b><span class="small muted">${esc(new Date(m.created_at).toLocaleString('ar-EG'))}</span></div><p><b>العامل:</b> ${esc(m.profiles?.full_name||'غير معروف')} — ${esc(m.profiles?.employee_code||'')} — ${esc(m.profiles?.department||'')}</p><p><b>الهاتف:</b> ${esc(m.profiles?.phone||'غير مسجل')}</p><div style="white-space:pre-wrap">${esc(m.message)}</div><p class="small muted">الحالة: ${esc(m.status||'جديدة')}</p><button class="light" onclick="markSalesMessageRead('${esc(m.id)}')">تحديد كمقروءة</button> <button class="danger" onclick="deleteAdminSalesMessage('${esc(m.id)}')">حذف الرسالة</button></article>`).join("")||'<div class="card muted">لا توجد رسائل حتى الآن.</div>';
+}
+async function markSalesMessageRead(id){
+ const {error}=await sb.from("sales_messages").update({status:"مقروءة"}).eq("id",id);
+ if(error)return alert("تعذر تحديث حالة الرسالة: "+error.message);
+ await loadAdminMessages();
+}
+async function deleteAdminSalesMessage(id){
+ if(!confirm('هل تريد حذف هذه الرسالة نهائيًا؟'))return;
+ const {error}=await sb.from("sales_messages").delete().eq("id",id);
+ if(error)return alert('تعذر حذف الرسالة: '+error.message);
+ await loadAdminMessages();
 }
 async function adminSaveWorker(id,button){
   const card=button.closest('section');
@@ -523,6 +583,7 @@ async function adminSaveWorker(id,button){
   }else{
     alert('تم حفظ بيانات العامل بنجاح.');
   }
+  await loadAdminRegistrations();
   await loadAdminWorkers();
 }
 async function adminApproveWorker(id){
@@ -530,6 +591,7 @@ async function adminApproveWorker(id){
   const {data,error}=await sb.from('profiles').update({is_approved:true}).eq('id',id).select('id').maybeSingle();
   if(error||!data){alert('تعذر قبول العامل: '+(error?.message||'لا توجد صلاحية تحديث.'));return}
   alert('تم قبول العامل وتفعيل دخوله للمتجر.');
+  await loadAdminRegistrations();
   await loadAdminWorkers();
 }
 async function adminRejectOrDeleteWorker(id,action){
@@ -538,6 +600,7 @@ async function adminRejectOrDeleteWorker(id,action){
   const {error}=await sb.rpc('admin_delete_worker',{target_user_id:id});
   if(error){alert('تعذر الحذف النهائي: '+error.message);return}
   alert(action==='reject'?'تم رفض وحذف طلب التسجيل.':'تم حذف العامل نهائيًا.');
+  await loadAdminRegistrations();
   await loadAdminWorkers();
 }
 
@@ -550,6 +613,17 @@ setInterval(async()=>{
   if(!adminScreen||adminScreen.classList.contains("hidden")||!currentUser)return;
   const {data:admin}=await sb.from("admin_users").select("user_id").eq("user_id",currentUser.id).maybeSingle();
   if(!admin)return;
+  const {data:messageRows}=await sb.from("sales_messages").select("id,subject,status,created_at").order("created_at",{ascending:false}).limit(100);
+  if(messageRows){
+    const freshMessages=messageRows.filter(m=>(m.status||'جديدة')!=='مقروءة');
+    const msgBadge=$("adminSalesMessageBadge");if(msgBadge){msgBadge.textContent=freshMessages.length;msgBadge.style.display=freshMessages.length?'inline-block':'none'}
+    const messageIds=freshMessages.map(m=>m.id).sort().join(',');
+    if(window.lastSalesMessageIds!==undefined&&messageIds!==window.lastSalesMessageIds&&freshMessages.length){
+      const fresh=freshMessages.filter(m=>!window.lastSalesMessageIds.split(',').includes(m.id));
+      if(fresh.length){const toast=document.createElement('div');toast.style.cssText='position:fixed;top:78px;right:12px;left:12px;max-width:520px;margin:auto;background:#075985;color:#fff;padding:14px 16px;border-radius:13px;z-index:999999;box-shadow:0 8px 28px #0004;direction:rtl';toast.innerHTML=`<b>🔔 رسالة جديدة لمسؤول البيع</b><div style="margin:6px 0">${fresh.length} رسالة جديدة من العاملين</div><button style="background:#fbbf24;color:#172554;padding:7px 12px" onclick="this.parentNode.remove();adminView('messages')">عرض الرسائل</button><button style="background:#e5e7eb;color:#111;padding:7px 12px;margin-right:6px" onclick="this.parentNode.remove()">إغلاق</button>`;document.body.appendChild(toast);setTimeout(()=>toast.remove(),18000);try{const C=window.AudioContext||window.webkitAudioContext;if(C){const c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=1046;g.gain.value=.13;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.45)}}catch(e){}}
+    }
+    window.lastSalesMessageIds=messageIds;
+  }
   const {data,error}=await sb.from("profiles").select("id,full_name,employee_code,is_approved").eq("is_approved",false);
   if(error||!data)return;
   const badge=$("adminPendingBadge");
@@ -561,7 +635,7 @@ setInterval(async()=>{
       const n=fresh.length;
       const toast=document.createElement("div");
       toast.style.cssText="position:fixed;top:14px;right:12px;left:12px;max-width:520px;margin:auto;background:#002855;color:#fff;padding:15px 18px;border-radius:13px;z-index:999999;box-shadow:0 8px 28px #0004;direction:rtl";
-      toast.innerHTML=`<b>🔔 طلب تسجيل عامل جديد</b><div style="margin:6px 0">${fresh.map(x=>esc(x.full_name||"عامل جديد")+" — كود "+esc(x.employee_code||"-")).join("<br>")}</div><button style="background:#fbbf24;color:#172554;padding:7px 12px" onclick="this.parentNode.remove();adminView('workers')">مراجعة الطلبات</button><button style="background:#e5e7eb;color:#111;padding:7px 12px;margin-right:6px" onclick="this.parentNode.remove()">إغلاق</button>`;
+      toast.innerHTML=`<b>🔔 طلب تسجيل عامل جديد</b><div style="margin:6px 0">${fresh.map(x=>esc(x.full_name||"عامل جديد")+" — كود "+esc(x.employee_code||"-")).join("<br>")}</div><button style="background:#fbbf24;color:#172554;padding:7px 12px" onclick="this.parentNode.remove();adminView('registrations')">مراجعة الطلبات</button><button style="background:#e5e7eb;color:#111;padding:7px 12px;margin-right:6px" onclick="this.parentNode.remove()">إغلاق</button>`;
       document.body.appendChild(toast);
       setTimeout(()=>toast.remove(),15000);
       try{const C=window.AudioContext||window.webkitAudioContext;if(C){const c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.12;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.35)}}catch(e){}
